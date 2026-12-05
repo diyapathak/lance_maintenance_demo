@@ -19,6 +19,8 @@ export const keys = {
   note: (propertyId: string, modelId: string) => ['note', propertyId, modelId] as const,
   documents: (modelId: string) => ['documents', modelId] as const,
   readings: (propertyId: string) => ['readings', propertyId] as const,
+  equipment: (propertyId: string) => ['equipment', propertyId] as const,
+  teamNotes: (propertyId: string, modelId: string) => ['teamNotes', propertyId, modelId] as const,
 
   workOrders: () => ['workOrders'] as const,
   queue: (propertyId: string) => ['workOrders', 'queue', propertyId] as const,
@@ -205,5 +207,44 @@ export function useSaveReadings(propertyId: string) {
   return useMutation({
     mutationFn: api.saveReadings,
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.readings(propertyId) }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Learn (onboarding module)
+// ---------------------------------------------------------------------------
+export function usePropertyEquipment(propertyId: string) {
+  return useQuery({ queryKey: keys.equipment(propertyId), queryFn: () => api.fetchPropertyEquipment(propertyId) });
+}
+
+/** Under the workOrders prefix so a new completion updates experience and "who's worked on it". */
+export function useCompletedWork(propertyId: string) {
+  return useQuery({
+    queryKey: [...keys.workOrders(), 'completed', propertyId],
+    queryFn: () => api.fetchCompletedWork(propertyId),
+  });
+}
+
+export function useTeamNotes(propertyId: string, modelId: string | undefined) {
+  return useQuery({
+    queryKey: keys.teamNotes(propertyId, modelId ?? ''),
+    queryFn: () => api.fetchTeamNotes(propertyId, modelId!),
+    enabled: !!modelId,
+  });
+}
+
+export function useAddTeamNote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.addTeamNote,
+    onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: keys.teamNotes(v.propertyId, v.modelId) }),
+  });
+}
+
+export function useDeleteTeamNote(propertyId: string, modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.deleteTeamNote,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.teamNotes(propertyId, modelId) }),
   });
 }

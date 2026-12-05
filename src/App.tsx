@@ -13,6 +13,8 @@ import { Readings } from './screens/Readings';
 import { Home } from './screens/Home';
 import { Todos } from './screens/Todos';
 import { PM } from './screens/PM';
+import { Learn } from './screens/Learn';
+import { LearnModel } from './screens/LearnModel';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
@@ -54,6 +56,8 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <RoleHome /> },
           { path: 'home', element: <MaintenanceOnly><Home /></MaintenanceOnly> },
+          { path: 'learn', element: <MaintenanceOnly><Learn /></MaintenanceOnly> },
+          { path: 'learn/:modelId', element: <LearnModel /> },
           { path: 'todos', element: <Todos /> },
           { path: 'requests/new', element: <NewRequest /> },
           { path: 'work-orders/:id', element: <WorkOrder /> },

@@ -428,6 +428,56 @@ export type Database = {
         }
         Relationships: []
       }
+      team_notes: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          model_id: string
+          property_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          model_id: string
+          property_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          model_id?: string
+          property_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_notes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_notes_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_notes_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_orders: {
         Row: {
           asset_id: string | null

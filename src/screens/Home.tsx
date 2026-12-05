@@ -10,8 +10,8 @@ import { isToday } from '../lib/format';
 
 /**
  * Maintenance Home: a summary of the day. Stats first (like Lance's Readings
- * header), then the onboarding highlight ("New to you"), then what's next in
- * To-Dos, PM, and Readings. Each section links to its full page.
+ * header), then To-Dos and what's due today in one column. Onboarding lives in
+ * Learn; Home only shows the "New to you" count and a small ✦ on cards.
  */
 export function Home() {
   const { propertyId, propertyName, displayName } = useMember();
@@ -43,26 +43,14 @@ export function Home() {
       <Stats
         items={[
           { label: 'Open to-dos', value: todos.length },
-          { label: 'New to you', value: newJobs.length, tone: newJobs.length ? 'green' : undefined },
+          { label: 'New to you', value: <Link to="/learn?tab=upcoming" className="stat-link">{newJobs.length}</Link>, tone: newJobs.length ? 'green' : undefined },
           { label: 'PMs due', value: pms.length },
           { label: 'Readings today', value: `${readingsDone}/${points.length}` },
           { label: 'Done today', value: doneToday },
         ]}
       />
 
-      {newJobs.length > 0 && (
-        <div className="home-section">
-          <SectionHeading title="New to you" count={newJobs.length} />
-          <p className="muted small">Equipment you haven’t worked on here yet. The team’s reference opens up front on these jobs.</p>
-          <ul className="cards">
-            {newJobs.map((wo) => (
-              <li key={wo.id}><QueueCard wo={wo} isNewToMe /></li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="home-grid">
+      <div className="stack-lg">
         <div className="home-section">
           <SectionHeading title="To-Dos" count={todos.length} aside={<Link to="/todos" className="text-link small">View all</Link>} />
           {todos.length === 0 ? (
@@ -70,7 +58,7 @@ export function Home() {
           ) : (
             <ul className="cards">
               {todos.slice(0, 3).map((wo) => (
-                <li key={wo.id}><QueueCard wo={wo} isNewToMe={!!newToMe.data?.has(wo.id)} /></li>
+                <li key={wo.id}><QueueCard wo={wo} newToMe={newToMe.data?.has(wo.id) ? 'icon' : undefined} /></li>
               ))}
             </ul>
           )}
@@ -99,7 +87,7 @@ export function Home() {
               </li>
             )}
             {pms.slice(0, 3).map((wo) => (
-              <li key={wo.id}><QueueCard wo={wo} isNewToMe={!!newToMe.data?.has(wo.id)} /></li>
+              <li key={wo.id}><QueueCard wo={wo} newToMe={newToMe.data?.has(wo.id) ? 'icon' : undefined} /></li>
             ))}
           </ul>
         </div>

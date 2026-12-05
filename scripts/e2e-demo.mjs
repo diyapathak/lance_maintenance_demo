@@ -43,7 +43,10 @@ try {
   // 2. Maintenance queue
   await switchTo('jordan@example.com');
   await expectText("AC isn't working", 'Jordan sees the new request on Home');
-  await page.locator('.qcard', { hasText: 'New to you' }).first().waitFor(); ok('New to you shown before opening');
+  await page.goto(`${BASE}/learn`);
+  await expectText('equipment types here', 'Learn opens on the equipment library');
+  await page.getByRole('tab', { name: /Your upcoming jobs/ }).click();
+  await page.locator('.qcard', { hasText: 'New to you' }).first().waitFor(); ok('New to you shown before opening (Learn)');
   await shot('today');
 
   // 3. Work order: suggested equipment, link thermostat
@@ -57,6 +60,10 @@ try {
   await page.locator('.who__name', { hasText: 'Marcus Reed' }).waitFor(); ok("who's done this shows Marcus");
   await expectText('Min setpoint had reset to 72', 'resolution quote shown');
   await expectText('T6 Pro Programmable Thermostat — User Manual', 'official guide attached');
+  await expectText('Blank screen? Check the 2 AA batteries', 'team notes shown on the job');
+  await page.getByLabel('Add a team note').fill('Room 225 thermostat: hold the fan button 3s to reset the display.');
+  await page.getByRole('button', { name: 'Add note' }).click();
+  await expectText('hold the fan button 3s', 'team note added with author');
   await shot('workorder-first-time');
   const woUrl = page.url();
 

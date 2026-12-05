@@ -384,3 +384,66 @@ export type ReadingPoint = Awaited<ReturnType<typeof fetchReadingPoints>>[number
 export async function saveReadings(entries: { pointId: string; value: number }[]) {
   unwrap(await supabase.from('readings').insert(entries.map((e) => ({ point_id: e.pointId, value: e.value }))));
 }
+
+// ---------------------------------------------------------------------------
+// Learn (onboarding module): equipment at the property, who has worked on it,
+// and team notes. Everything is derived from assets and completed work orders.
+// ---------------------------------------------------------------------------
+/** Every unit at the property with its model and room; grouped into equipment types by the Learn page. */
+export async function fetchPropertyEquipment(propertyId: string) {
+  const rows = unwrap(
+    await supabase
+      .from('assets')
+      .select(`id, label, room:rooms!inner(number, property_id), model:equipment_models(${modelSelect})`)
+      .eq('room.property_id', propertyId),
+  );
+  return rows ?? [];
+}
+export type PropertyAsset = Awaited<ReturnType<typeof fetchPropertyEquipment>>[number];
+
+/** Completed work at the property with the equipment model each job was on. */
+export async function fetchCompletedWork(propertyId: string) {
+  const rows = unwrap(
+    await supabase
+      .from('work_orders')
+      .select(
+        `id, request_text, resolution, completed_at, completed_by,
+         room:rooms!inner(number, property_id),
+         asset:assets!work_orders_asset_id_room_id_fkey(label, model_id),
+         task_type:task_types(name),
+         completer:profiles!work_orders_completed_by_fkey(display_name)`,
+      )
+      .eq('room.property_id', propertyId)
+      .eq('status', 'completed')
+      .order('completed_at', { ascending: false }),
+  );
+  return rows ?? [];
+}
+export type CompletedWork = Awaited<ReturnType<typeof fetchCompletedWork>>[number];
+
+export async function fetchTeamNotes(propertyId: string, modelId: string) {
+  const rows = unwrap(
+    await supabase
+      .from('team_notes')
+      .select('id, body, created_at, author_id, author:profiles(display_name)')
+      .eq('property_id', propertyId)
+      .eq('model_id', modelId)
+      .order('created_at', { ascending: false }),
+  );
+  return rows ?? [];
+}
+export type TeamNote = Awaited<ReturnType<typeof fetchTeamNotes>>[number];
+
+/** Adds a signed note. The database records the author; front desk can't add. */
+export async function addTeamNote(args: { propertyId: string; modelId: string; body: string }) {
+  unwrap(
+    await supabase
+      .from('team_notes')
+      .insert({ property_id: args.propertyId, model_id: args.modelId, body: args.body.trim() }),
+  );
+}
+
+/** Authors can delete only their own notes (enforced by RLS). */
+export async function deleteTeamNote(id: string) {
+  unwrap(await supabase.from('team_notes').delete().eq('id', id));
+}

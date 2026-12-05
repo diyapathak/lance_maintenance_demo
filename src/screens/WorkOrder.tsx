@@ -12,14 +12,18 @@ import { Section } from '../components/reference/Section';
 import { SettingsNoteView, settingsPreview } from '../components/reference/SettingsNote';
 import { GuideList } from '../components/reference/GuideList';
 import { SimilarWorkList, WhoHasDoneThis } from '../components/reference/SimilarWork';
+import { TeamNotes } from '../components/reference/TeamNotes';
+import { SparkleIcon } from '../components/Icons';
 import { dueLabel, timeAgo } from '../lib/format';
 
 /**
- * One job from request to completion.
+ * One job from request to completion, laid out like Lance's To-Do detail:
+ * the job on the left, and on the right (where Lance shows Activity) the
+ * onboarding module's "Learn this equipment" panel. Stacks on phones.
  *   1. Read the guest's symptom (kept separate from the maintenance task type).
  *   2. Maintenance links equipment from this room and confirms the task type.
  *   3. The linked equipment brings in: who's done this, hotel settings,
- *      the manufacturer guide, and ranked similar work.
+ *      team notes, the manufacturer guide, and ranked similar work.
  *   4. Complete with an optional write-up, or leave it open.
  */
 export function WorkOrder() {
@@ -38,34 +42,56 @@ export function WorkOrder() {
   const isLinked = !!(wo.asset && wo.task_type);
   const showPicker = isMaintenance && !isCompleted && (!isLinked || changingEquipment);
 
+  const checklist = wo.task_type?.checklist ?? [];
+  const showLearn = isLinked && !showPicker;
+
   return (
-    <section className="screen">
+    <section className="page">
       <Link to={wo.source === 'scheduled' ? '/pm' : '/todos'} className="back-link">
         ‹ {wo.source === 'scheduled' ? 'Preventive Maintenance' : 'To-Dos'}
       </Link>
 
-      <RequestHeader wo={wo} />
+      <div className={`wo-layout${showLearn ? ' wo-layout--learn' : ''}`}>
+        <div className="wo-main stack">
+          <RequestHeader wo={wo} />
+          {isCompleted && <CompletedCard wo={wo} />}
+          {showPicker ? (
+            <>
+              <EquipmentPicker
+                workOrder={wo}
+                onCancel={changingEquipment ? () => setChangingEquipment(false) : undefined}
+              />
+              <RoomLastWork roomId={wo.room?.id} roomNumber={wo.room?.number} excludeId={wo.id} />
+            </>
+          ) : isLinked ? (
+            <LinkedEquipment
+              wo={wo}
+              onChange={isMaintenance && !isCompleted ? () => setChangingEquipment(true) : undefined}
+            />
+          ) : null}
+          {showLearn && checklist.length > 0 && !isCompleted && (
+            <div className="card stack">
+              <h2 className="card__title">Steps</h2>
+              <Checklist steps={checklist} />
+            </div>
+          )}
+        </div>
 
-      {isCompleted && <CompletedCard wo={wo} />}
+        {showLearn && (
+          <aside className="wo-learn" aria-label="Learn this equipment">
+            <h2 className="wo-learn__title">
+              <SparkleIcon size={16} /> Learn this equipment
+            </h2>
+            <Reference wo={wo} />
+          </aside>
+        )}
 
-      {showPicker ? (
-        <>
-          <EquipmentPicker
-            workOrder={wo}
-            onCancel={changingEquipment ? () => setChangingEquipment(false) : undefined}
-          />
-          <RoomLastWork roomId={wo.room?.id} roomNumber={wo.room?.number} excludeId={wo.id} />
-        </>
-      ) : isLinked ? (
-        <>
-          <LinkedEquipment
-            wo={wo}
-            onChange={isMaintenance && !isCompleted ? () => setChangingEquipment(true) : undefined}
-          />
-          <Reference wo={wo} />
-          {isMaintenance && !isCompleted && <CompleteForm workOrderId={wo.id} />}
-        </>
-      ) : null}
+        {showLearn && isMaintenance && !isCompleted && (
+          <div className="wo-complete">
+            <CompleteForm workOrderId={wo.id} />
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -161,7 +187,6 @@ function Reference({ wo }: { wo: WorkOrderDetail }) {
 
   // First-time work: everything open. Repeat work: same content, collapsed.
   const expanded = isMaintenance && isActive && firstTime.data === true;
-  const checklist = wo.task_type?.checklist ?? [];
   const assetHref = `/registry/assets/${wo.asset!.id}`;
   const topPerson = similar.data?.find((r) => r.completed_by !== member.userId);
 
@@ -178,12 +203,6 @@ function Reference({ wo }: { wo: WorkOrderDetail }) {
             <>You’ve done this before. Reference is below if you need it.</>
           )}
         </div>
-      )}
-
-      {checklist.length > 0 && isActive && (
-        <Section title="Steps" summary={`${checklist.length} steps`} open>
-          <Checklist steps={checklist} />
-        </Section>
       )}
 
       <Section
@@ -208,6 +227,10 @@ function Reference({ wo }: { wo: WorkOrderDetail }) {
             editHref={isMaintenance ? `${assetHref}#settings` : undefined}
           />
         )}
+      </Section>
+
+      <Section title="Team notes" open={expanded}>
+        <TeamNotes modelId={model.id} compact />
       </Section>
 
       <Section
@@ -236,6 +259,10 @@ function Reference({ wo }: { wo: WorkOrderDetail }) {
           <SimilarWorkList rows={similar.data} />
         )}
       </Section>
+
+      <Link to={`/learn/${model.id}`} className="text-link small">
+        Everything about the {model.display_name} →
+      </Link>
     </div>
   );
 }

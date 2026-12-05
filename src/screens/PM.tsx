@@ -46,7 +46,7 @@ export function PM() {
         <ul className="cards">
           {items.map((wo) => (
             <li key={wo.id}>
-              <QueueCard wo={wo} isNewToMe={!!newToMe.data?.has(wo.id)} />
+              <QueueCard wo={wo} newToMe={newToMe.data?.has(wo.id) ? 'icon' : undefined} />
             </li>
           ))}
         </ul>

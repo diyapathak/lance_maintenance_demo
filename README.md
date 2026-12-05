@@ -93,9 +93,10 @@ src/
   data/hooks.ts          TanStack Query hooks and cache keys (saves refresh every screen that shows the data)
   lib/suggest.ts         Equipment suggestion from the guest's words (keyword match; the tech confirms)
   auth/                  Session, property membership, demo user switcher
-  components/AppShell    Lance-style left sidebar (Home · Operations → To-Dos · Facilities → Asset Registry, PM, Readings);
-                         a slide-out menu on phones
-  screens/               Home, Todos, PM, Readings, NewRequest, WorkOrder, Registry, RoomDetail, AssetDetail
+  components/AppShell    Lance-style left sidebar (Home · Onboarding → Learn · Operations → To-Dos ·
+                         Facilities → Asset Registry, PM, Readings); a slide-out menu on phones
+  screens/               Home, Learn, LearnModel, Todos, PM, Readings, NewRequest, WorkOrder, Registry, RoomDetail, AssetDetail
+  lib/equipment.ts       Groups units into equipment types; who has worked on each (from completed jobs)
   components/reference/  Settings note (view + editor), guide list, who's-done-this, similar work, find manual
   components/workorder/  Equipment picker, PM checklist, completion form
 supabase/
@@ -107,8 +108,12 @@ supabase/
 ### What's a stand-in vs. the onboarding module
 The sidebar layout, request form, To-Dos, PM, daily Readings, PM checklist, and registry grid stand in for screens Lance
 already has, so the demo runs on its own. Front desk sees only To-Dos and Asset Registry.
-The proposal is the **link from a job to its equipment** and the reference it unlocks: who's done this, hotel settings,
-the manufacturer guide, similar past work, and first-time vs. repeat.
+The proposal is the **onboarding module**, visible in two places:
+- **Learn** (sidebar): the hotel's equipment as a reference library: settings, manual, where the units are, who has worked
+  on them, signed team notes, recent jobs, plus "Your upcoming jobs" on equipment new to you.
+- **Learn this equipment** (right panel on a job, where Lance shows Activity): who's done this, hotel settings, team notes,
+  the manufacturer guide, and ranked similar work, expanded on first-time jobs and collapsed on familiar ones.
+Day-to-day lists only carry a small ✦ on jobs new to you.
 
 ### Data model
 
@@ -124,6 +129,7 @@ the manufacturer guide, similar past work, and first-time vs. repeat.
 | `property_model_notes` | **One** shared settings note per (hotel, model) |
 | `model_documents` | Verified manufacturer documents per model, deduplicated by URL |
 | `manufacturer_sources` | Manufacturer-owned domains that manual search and attachment may use |
+| `team_notes` | Signed tips per (hotel, model). Shared with the team, separate from the official settings note; authors delete their own |
 | `reading_points`, `readings` | Stand-in for Lance's daily Readings: what to read, and recorded values with who and when |
 
 **Derived, never stored:** a work order's hotel (from its room), asset service history, similar work, and first-time

@@ -257,3 +257,18 @@ join (values
   ('Pool chlorine', 2.4), ('Pool pH', 7.4)
 ) as v(name, value) on v.name = p.name
 where p.property_id = '10000000-0000-0000-0000-000000000001';
+
+-- ---------------------------------------------------------------------------
+-- Team notes (fictional tips, signed by the person who wrote them)
+-- ---------------------------------------------------------------------------
+insert into public.team_notes (property_id, model_id, body, author_id, created_at)
+select '10000000-0000-0000-0000-000000000001', m.id, v.body, v.author, now() - v.ago
+from (values
+  ('TH6320U2008', 'Blank screen? Check the 2 AA batteries before anything else. Spares are in the engineering closet, shelf A.',
+   '00000000-0000-0000-0000-0000000000a3'::uuid, interval '20 days'),
+  ('TH6320U2008', 'Guests on floor 3 often think the fan is broken when it''s set to Auto. Show them the fan button before opening a ticket.',
+   '00000000-0000-0000-0000-0000000000a4'::uuid, interval '9 days'),
+  ('PTH123G35AXXX', 'Floor 2 units near the pool exhaust clog faster. Check those filters even mid-month.',
+   '00000000-0000-0000-0000-0000000000a4'::uuid, interval '33 days')
+) as v(model_number, body, author, ago)
+join public.equipment_models m on m.model_number = v.model_number;

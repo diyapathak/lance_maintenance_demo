@@ -3,8 +3,12 @@ import type { WorkOrderListItem } from '../data/api';
 import { AlertIcon, CalendarIcon, CheckIcon, ChevronRightIcon, ClockIcon, SparkleIcon, WrenchIcon } from './Icons';
 import { dueLabel, timeAgo } from '../lib/format';
 
-/** Ticket card styled after Lance's mobile list: big room number, status chips, time. Shared by both roles. */
-export function QueueCard({ wo, isNewToMe = false }: { wo: WorkOrderListItem; isNewToMe?: boolean }) {
+/**
+ * Ticket card: big room number, status chips, time. Shared by every list.
+ * `newToMe` controls the onboarding signal: 'chip' (in Learn) shows a labeled
+ * chip; 'icon' (day-to-day lists) shows only a small ✦ next to the title.
+ */
+export function QueueCard({ wo, newToMe }: { wo: WorkOrderListItem; newToMe?: 'chip' | 'icon' }) {
   const isDone = wo.status === 'completed';
   const when = isDone
     ? `${wo.completer?.display_name ?? 'Unknown'} · ${timeAgo(wo.completed_at!)}`
@@ -16,7 +20,14 @@ export function QueueCard({ wo, isNewToMe = false }: { wo: WorkOrderListItem; is
     <Link to={`/work-orders/${wo.id}`} className={`qcard${wo.status === 'in_progress' ? ' qcard--active' : ''}`}>
       <span className="qcard__room">{wo.room.number}</span>
       <span className="qcard__body">
-        <span className="qcard__title">{wo.request_text}</span>
+        <span className="qcard__title">
+          {wo.request_text}
+          {newToMe === 'icon' && (
+            <span className="qcard__new" title="New to you: equipment you haven’t worked on here">
+              <SparkleIcon size={14} />
+            </span>
+          )}
+        </span>
         <span className="chips-row">
           {isDone ? (
             <span className="chip-s chip-s--green"><CheckIcon size={14} />Done</span>
@@ -26,7 +37,7 @@ export function QueueCard({ wo, isNewToMe = false }: { wo: WorkOrderListItem; is
             <span className="chip-s chip-s--neutral">To do</span>
           ) : null /* unstarted requests need no status chip */}
           {wo.urgency === 'urgent' && !isDone && <span className="chip-s chip-s--red"><AlertIcon size={14} />Urgent</span>}
-          {isNewToMe && <span className="chip-s chip-s--green"><SparkleIcon size={14} />New to you</span>}
+          {newToMe === 'chip' && <span className="chip-s chip-s--green"><SparkleIcon size={14} />New to you</span>}
           {(wo.asset || wo.task_type) && (
             <span className="chip-s chip-s--lavender">{wo.asset?.label ?? wo.task_type?.name}</span>
           )}
