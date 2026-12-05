@@ -5,13 +5,14 @@ import { AppShell } from './components/AppShell';
 import { ErrorState, Loading } from './components/States';
 import { SignIn } from './screens/SignIn';
 import { NewRequest } from './screens/NewRequest';
-import { Today } from './screens/Today';
 import { WorkOrder } from './screens/WorkOrder';
 import { Registry } from './screens/Registry';
 import { RoomDetail } from './screens/RoomDetail';
 import { AssetDetail } from './screens/AssetDetail';
 import { Readings } from './screens/Readings';
-import { Requests } from './screens/Requests';
+import { Home } from './screens/Home';
+import { Todos } from './screens/Todos';
+import { PM } from './screens/PM';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
@@ -31,11 +32,17 @@ function AuthGate() {
 }
 
 /** Each role's home: front desk tracks guest requests; maintenance works today's list. */
-export const homePath = (role: string | undefined) => (role === 'front_desk' ? '/requests' : '/today');
+export const homePath = (role: string | undefined) => (role === 'front_desk' ? '/todos' : '/home');
 
-function Home() {
+function RoleHome() {
   const { membership } = useSession();
   return <Navigate to={homePath(membership?.role)} replace />;
+}
+
+/** Home, PM, and Readings are maintenance pages; front desk goes to To-Dos. */
+function MaintenanceOnly({ children }: { children: React.ReactNode }) {
+  const { membership } = useSession();
+  return membership?.role === 'maintenance' ? <>{children}</> : <Navigate to="/todos" replace />;
 }
 
 const router = createBrowserRouter([
@@ -45,15 +52,19 @@ const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <Home /> },
-          { path: 'requests', element: <Requests /> },
+          { index: true, element: <RoleHome /> },
+          { path: 'home', element: <MaintenanceOnly><Home /></MaintenanceOnly> },
+          { path: 'todos', element: <Todos /> },
           { path: 'requests/new', element: <NewRequest /> },
-          { path: 'today', element: <Today /> },
-          { path: 'readings', element: <Readings /> },
           { path: 'work-orders/:id', element: <WorkOrder /> },
           { path: 'registry', element: <Registry /> },
           { path: 'registry/rooms/:number', element: <RoomDetail /> },
           { path: 'registry/assets/:id', element: <AssetDetail /> },
+          { path: 'pm', element: <MaintenanceOnly><PM /></MaintenanceOnly> },
+          { path: 'readings', element: <MaintenanceOnly><Readings /></MaintenanceOnly> },
+          // Old paths from earlier versions of the demo
+          { path: 'today', element: <Navigate to="/" replace /> },
+          { path: 'requests', element: <Navigate to="/" replace /> },
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },

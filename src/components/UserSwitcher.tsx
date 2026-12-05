@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router';
 import { useMember, useSession } from '../auth/SessionProvider';
 import { DEMO_USERS } from '../auth/demoUsers';
 
-/** Demo-only: signs in as another fictional user. Access is still enforced by the database. */
+/**
+ * Sidebar footer: who is signed in, with a demo-only switcher.
+ * Switching really signs in as that fictional user, so access is still enforced by the database.
+ */
 export function UserSwitcher() {
   const { displayName, role } = useMember();
   const { session, signInAs } = useSession();
@@ -26,22 +29,28 @@ export function UserSwitcher() {
   }
 
   return (
-    <label className="switcher">
-      <span className="switcher__label">{current?.blurb ?? (role === 'maintenance' ? 'Maintenance' : 'Front desk')}</span>
-      <select
-        value={session?.user.email ?? ''}
-        disabled={busy}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label="Signed in as"
-        title={error ?? undefined}
-      >
-        {!current && <option value="">{displayName}</option>}
-        {DEMO_USERS.map((u) => (
-          <option key={u.email} value={u.email}>
-            {u.name}
-          </option>
-        ))}
-      </select>
+    <label className="user">
+      <span className="user__avatar" aria-hidden>
+        {displayName.charAt(0)}
+      </span>
+      <span className="user__text">
+        <select
+          className="user__select"
+          value={session?.user.email ?? ''}
+          disabled={busy}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label="Signed in as"
+          title={error ?? 'Switch demo user'}
+        >
+          {!current && <option value="">{displayName}</option>}
+          {DEMO_USERS.map((u) => (
+            <option key={u.email} value={u.email}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+        <span className="user__role">{current?.blurb ?? (role === 'maintenance' ? 'Maintenance' : 'Front desk')}</span>
+      </span>
     </label>
   );
 }

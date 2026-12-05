@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useMember } from '../auth/SessionProvider';
 import { useReadingPoints, useSaveReadings } from '../data/hooks';
 import type { ReadingPoint } from '../data/api';
 import { ErrorState, Loading } from '../components/States';
 import { CheckIcon } from '../components/Icons';
+import { PageHeader, Stats } from '../components/Page';
 import { isToday, timeAgo } from '../lib/format';
 
 /**
- * Simple daily readings form, a stand-in for Lance's Readings so "My work"
- * shows the whole day. One input per point; the last value is shown as a
+ * Simple daily readings form, a stand-in for Lance's Readings so the demo
+ * shows a technician's whole day. One input per point; the last value is shown as a
  * reference. Not part of the onboarding module.
  */
 export function Readings() {
@@ -32,15 +32,14 @@ export function Readings() {
   }
 
   return (
-    <section className="screen">
-      <Link to="/today" className="back-link">‹ My work</Link>
-      <div>
-        <p className="eyebrow">Readings</p>
-        <h1 className="hero-title">Daily readings</h1>
-        <p className="hero-sub">
-          {doneCount}/{points.data.length} recorded today
-        </p>
-      </div>
+    <section className="page page--narrow">
+      <PageHeader title="Readings" subtitle="Daily readings for boiler and pool" />
+      <Stats
+        items={[
+          { label: 'Recorded today', value: `${doneCount}/${points.data.length}`, tone: doneCount === points.data.length ? 'green' : undefined },
+          { label: 'Sources', value: new Set(points.data.map((p) => p.location)).size },
+        ]}
+      />
 
       <ul className="cards">
         {points.data.map((p) => {

@@ -73,9 +73,7 @@ export function NewRequest() {
 
   return (
     <section className="screen">
-      <Link to={role === 'front_desk' ? '/requests' : '/today'} className="back-link">
-        ‹ {role === 'front_desk' ? 'Requests' : 'My work'}
-      </Link>
+      <Link to="/todos" className="back-link">‹ To-Dos</Link>
       <h1 className="screen__title">New request</h1>
       <p className="muted">Room and what the guest said.</p>
 

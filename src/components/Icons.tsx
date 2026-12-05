@@ -47,3 +47,9 @@ export const PlusCircleIcon = (p: IconProps) => <Icon {...p}><circle cx="12" cy=
 export const GaugeIcon = (p: IconProps) => (
   <Icon {...p}><path d="M4.5 17a8 8 0 1 1 15 0" /><path d="m12 13 3.5-4" /><circle cx="12" cy="13" r="1.2" /></Icon>
 );
+export const HomeIcon = (p: IconProps) => <Icon {...p}><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /></Icon>;
+export const MenuIcon = (p: IconProps) => <Icon {...p}><path d="M4 7h16M4 12h16M4 17h16" /></Icon>;
+export const CloseIcon = (p: IconProps) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></Icon>;
+export const PmIcon = (p: IconProps) => (
+  <Icon {...p}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9zM9 12l2 2 4-4M9 17h6" /></Icon>
+);

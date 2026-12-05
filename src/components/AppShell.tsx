@@ -1,47 +1,97 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useMember } from '../auth/SessionProvider';
+import { useNewToMe, useQueue } from '../data/hooks';
 import { UserSwitcher } from './UserSwitcher';
-import { GridIcon, ListIcon, PlusCircleIcon } from './Icons';
+import { CloseIcon, GaugeIcon, GridIcon, HomeIcon, ListIcon, MenuIcon, PmIcon } from './Icons';
 
+/**
+ * Layout modeled on Lance's web app: a left sidebar (property, grouped
+ * sections, signed-in user) and the page on the right. On phones the sidebar
+ * becomes a slide-out menu opened from a top bar.
+ *
+ * Sections mirror Lance: Home · Operations → To-Dos · Facilities → Asset
+ * Registry, PM, Readings. Front desk sees only To-Dos and Asset Registry.
+ * Hiding links is a convenience; the database enforces what each role can do.
+ */
 export function AppShell() {
-  const { role, propertyName } = useMember();
+  const { propertyName } = useMember();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
 
-  // Everyone can browse the queue and registry; editing rights are enforced by the database.
-  // Front desk creates tickets with the + on Requests, so they don't need a separate tab.
-  const registry = { to: '/registry', label: 'Registry', icon: <GridIcon size={22} /> };
-  const tabs =
-    role === 'maintenance'
-      ? [
-          { to: '/today', label: 'My work', icon: <ListIcon size={22} /> },
-          { to: '/requests/new', label: 'New request', icon: <PlusCircleIcon size={22} /> },
-          registry,
-        ]
-      : [{ to: '/requests', label: 'Requests', icon: <ListIcon size={22} />, end: true }, registry];
+  useEffect(() => setMenuOpen(false), [pathname]); // close the phone menu after navigating
 
   return (
-    <div className="app">
-      <header className="app-header">
-        <div className="app-header__property">
-          <span className="property-mark" aria-hidden>
-            {propertyName.charAt(0)}
-          </span>
-          <span>{propertyName}</span>
-        </div>
-        <UserSwitcher />
+    <div className={`shell${menuOpen ? ' shell--menu-open' : ''}`}>
+      <header className="topbar">
+        <button className="icon-btn icon-btn--plain" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+          <MenuIcon size={22} />
+        </button>
+        <span className="topbar__title">{propertyName}</span>
       </header>
 
-      <main className="app-main">
+      <aside className="sidebar" aria-label="Main navigation">
+        <div className="sidebar__property">
+          <span className="property-mark" aria-hidden>{propertyName.charAt(0)}</span>
+          <span className="sidebar__property-name">{propertyName}</span>
+          <button className="icon-btn icon-btn--plain sidebar__close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
+            <CloseIcon size={20} />
+          </button>
+        </div>
+        <SidebarNav />
+        <div className="sidebar__footer">
+          <UserSwitcher />
+        </div>
+      </aside>
+      <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden />
+
+      <main className="main">
         <Outlet />
       </main>
-
-      <nav className="tabbar" aria-label="Main">
-        {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} end={'end' in t} className={({ isActive }) => `tabbar__item${isActive ? ' is-active' : ''}`}>
-            {t.icon}
-            <span>{t.label}</span>
-          </NavLink>
-        ))}
-      </nav>
     </div>
+  );
+}
+
+function SidebarNav() {
+  const { role, propertyId } = useMember();
+  const isMaintenance = role === 'maintenance';
+  const queue = useQueue(propertyId);
+  const newToMe = useNewToMe(propertyId, isMaintenance);
+
+  // Counts next to nav items, like Lance's badges.
+  const active = (queue.data ?? []).filter((w) => w.status !== 'completed');
+  const todoCount = active.filter((w) => w.source !== 'scheduled').length;
+  const pmCount = active.filter((w) => w.source === 'scheduled').length;
+  const newCount = newToMe.data?.size ?? 0;
+
+  return (
+    <nav className="sidenav">
+      {isMaintenance && <NavItem to="/home" icon={<HomeIcon />} label="Home" />}
+
+      <p className="sidenav__group">Operations</p>
+      <NavItem
+        to="/todos"
+        icon={<ListIcon />}
+        label="To-Dos"
+        count={todoCount}
+        badge={isMaintenance && newCount > 0 ? `${newCount} new to you` : undefined}
+      />
+
+      <p className="sidenav__group">Facilities</p>
+      <NavItem to="/registry" icon={<GridIcon />} label="Asset Registry" />
+      {isMaintenance && <NavItem to="/pm" icon={<PmIcon />} label="PM" count={pmCount} />}
+      {isMaintenance && <NavItem to="/readings" icon={<GaugeIcon />} label="Readings" />}
+    </nav>
+  );
+}
+
+function NavItem({ to, icon, label, count, badge }: { to: string; icon: ReactNode; label: string; count?: number; badge?: string }) {
+  return (
+    <NavLink to={to} className={({ isActive }) => `sidenav__item${isActive ? ' is-active' : ''}`}>
+      <span className="sidenav__icon">{icon}</span>
+      <span className="sidenav__label">{label}</span>
+      {badge && <span className="sidenav__badge" title={badge}>✦</span>}
+      {!!count && <span className="sidenav__count">{count}</span>}
+    </NavLink>
   );
 }

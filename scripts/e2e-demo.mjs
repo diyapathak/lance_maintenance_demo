@@ -18,6 +18,9 @@ const shot = async (name) => page.screenshot({ path: `${OUT}${String(++step).pad
 const ok = (msg) => console.log('PASS', msg);
 const expectText = async (text, msg) => { await page.getByText(text).first().waitFor({ timeout: 15000 }); ok(msg ?? text); };
 const switchTo = async (email) => {
+  // On phones the user switcher lives in the slide-out menu.
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  if (await menu.isVisible()) await menu.click();
   await page.getByLabel('Signed in as').selectOption(email);
   await page.waitForTimeout(1500);
 };
@@ -26,7 +29,7 @@ try {
   // 1. Front desk creates the request
   await page.goto(BASE);
   await page.getByRole('button', { name: /Maya Ortiz/ }).click();
-  await expectText('Guest requests', 'Maya lands on Requests');
+  await expectText('Guest requests sent to maintenance', 'Maya lands on To-Dos');
   await page.getByRole('link', { name: 'New request' }).click();
   await expectText('What did the guest say?', 'New request form opens from +');
   await page.getByLabel('Room').fill('225');
@@ -39,7 +42,8 @@ try {
 
   // 2. Maintenance queue
   await switchTo('jordan@example.com');
-  await expectText("AC isn't working", 'Jordan sees the new request in Today');
+  await expectText("AC isn't working", 'Jordan sees the new request on Home');
+  await page.locator('.qcard', { hasText: 'New to you' }).first().waitFor(); ok('New to you shown before opening');
   await shot('today');
 
   // 3. Work order: suggested equipment, link thermostat
@@ -93,7 +97,7 @@ try {
   ok('Room 312 thermostat (same model) shows edited note');
 
   // 8. Scheduled PM is a repeat for Jordan
-  await page.goto(`${BASE}/today`);
+  await page.goto(`${BASE}/pm`);
   await page.getByText('Monthly AC filter change').first().click();
   await expectText('You’ve done this before', 'repeat banner on filter change');
   await expectText('Knock, announce', 'checklist steps');
@@ -101,11 +105,10 @@ try {
   await shot('pm-repeat');
 
   // 8b. Daily readings (stand-in for Lance's Readings)
-  await page.goto(`${BASE}/today`);
-  await page.getByText('Daily readings').click();
+  await page.goto(`${BASE}/readings`);
   await page.getByLabel('Boiler supply temp in °F').fill('141');
   await page.getByRole('button', { name: /Save 1 reading/ }).click();
-  await expectText('1/5 recorded today', 'reading saved');
+  await page.locator('.reading', { hasText: 'Boiler supply temp' }).getByText('141').first().waitFor(); ok('reading saved');
   await shot('readings');
 
   // 9. Registry grid and Find manual on a T4 Pro (no guide yet)

@@ -67,12 +67,12 @@ Password for all: `lance-demo-2026` (set by `VITE_DEMO_PASSWORD`).
 
 1. **The observation.** "A technician showed me thermostat settings written in his notebook. When something is unfamiliar, the team calls a coworker, sometimes one who's off shift."
 2. **Front desk.** Sign in as **Maya**, then New request: room **225**, "AC isn't working", then *Send to maintenance*.
-3. **Learning during work.** Switch to **Jordan**, open the request in *Today*. The app suggests the **PTAC and the wall thermostat** (the guest's words fit both), and Jordan picks the thermostat.
+3. **Learning during work.** Switch to **Jordan** (sidebar footer). Home already flags the request **New to you**. Open it. The app suggests the **PTAC and the wall thermostat** (the guest's words fit both), and Jordan picks the thermostat.
    It's a first time, so everything is expanded: **Marcus did this 5 days ago** with his fix, the hotel's settings, the official Resideo guide, and ranked similar jobs.
 4. **The reference is shared.** Tap *Edit in Registry*, change *Calibration* to 74, and save. The editor says it applies to all 11 units of that model.
    Go back to the job and it shows 74 ("Updated just now by Jordan"). Room 312's thermostat shows it too.
 5. **Close the loop.** Add an optional write-up, then *Complete job*. Open the thermostat in the Registry: the job is in its service history.
-6. **Preventive work.** *My work → Preventive maintenance → Monthly AC filter change (Room 224)*. Equipment is already linked, the checklist is up top,
+6. **Preventive work.** *Facilities → PM → Monthly AC filter change (Room 224)*. Equipment is already linked, the checklist is up top,
    and because Jordan has done this before, the reference is collapsed but one tap away.
 7. **Optional.** Registry → Room 410 → Wall thermostat (a T4 Pro with no guide) → *Find manual*.
 
@@ -93,7 +93,9 @@ src/
   data/hooks.ts          TanStack Query hooks and cache keys (saves refresh every screen that shows the data)
   lib/suggest.ts         Equipment suggestion from the guest's words (keyword match; the tech confirms)
   auth/                  Session, property membership, demo user switcher
-  screens/               NewRequest, Today ("My work"), Readings, WorkOrder, Registry, RoomDetail, AssetDetail
+  components/AppShell    Lance-style left sidebar (Home · Operations → To-Dos · Facilities → Asset Registry, PM, Readings);
+                         a slide-out menu on phones
+  screens/               Home, Todos, PM, Readings, NewRequest, WorkOrder, Registry, RoomDetail, AssetDetail
   components/reference/  Settings note (view + editor), guide list, who's-done-this, similar work, find manual
   components/workorder/  Equipment picker, PM checklist, completion form
 supabase/
@@ -103,8 +105,8 @@ supabase/
 ```
 
 ### What's a stand-in vs. the onboarding module
-The request form, **My work** list (To-Dos → Readings → Preventive maintenance → Done today), daily readings, PM checklist,
-and registry grid stand in for screens Lance already has, so the demo runs on its own.
+The sidebar layout, request form, To-Dos, PM, daily Readings, PM checklist, and registry grid stand in for screens Lance
+already has, so the demo runs on its own. Front desk sees only To-Dos and Asset Registry.
 The proposal is the **link from a job to its equipment** and the reference it unlocks: who's done this, hotel settings,
 the manufacturer guide, similar past work, and first-time vs. repeat.
 
@@ -139,6 +141,7 @@ status are all computed from completed work orders, so nothing can go stale.
 - **Similar past work** (`similar_work()`): completed jobs at the same hotel with the same task type, ranked
   **same unit → same model → same task type**, newest first within each group. Each result is labeled with why it's shown.
 - **Who's done this:** the top people from that ranking, one entry each, excluding you. Names come only from recorded completions.
+- **New to you** (`new_to_me_work_orders()`): shown before a job is opened. Likely equipment comes from the linked unit or, before linking, from room equipment whose keywords match the request. It's new to you if you've never completed work on one of those models here.
 - **First time** (`is_first_time()`): you have no completed job of this task type at this hotel. It decides whether the reference starts expanded or collapsed. It is not a certification.
 - **Equipment suggestion** (`src/lib/suggest.ts`): equipment whose model keywords appear in the guest's words. Always confirmed by the tech.
 
