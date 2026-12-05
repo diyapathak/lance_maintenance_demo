@@ -498,3 +498,11 @@ export async function saveTeamResource(args: { propertyId: string; modelId: stri
 export async function deleteTeamResource(id: string) {
   unwrap(await supabase.from('team_resources').delete().eq('id', id));
 }
+
+/** Manufacturer-owned domains for a manufacturer (used to decide where a pin goes; the database re-checks). */
+export async function fetchManufacturerDomains(manufacturer: string): Promise<string[]> {
+  const row = unwrap(
+    await supabase.from('manufacturer_sources').select('domains').eq('manufacturer', manufacturer).maybeSingle(),
+  );
+  return row?.domains ?? [];
+}

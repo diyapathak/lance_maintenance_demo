@@ -75,7 +75,7 @@ Password for all: `lance-demo-2026` (set by `VITE_DEMO_PASSWORD`).
 6. **Preventive work.** *Facilities → PM → Monthly AC filter change (Room 224)*. Equipment is already linked, the checklist is up top,
    and because Jordan has done this before, the reference is collapsed but one tap away.
 7. **No equipment.** Open *"Towel bar in the bathroom is loose"* (Room 226), tap **No equipment**, then complete. One tap, no equipment check.
-8. **Optional.** Learn → T4 Pro thermostat (no manual yet) → search → attach an official PDF or save a video for the team.
+8. **Optional.** Learn → T4 Pro thermostat (no manual yet) → Search → 📌 Pin the Honeywell Home result (becomes the manual) and a YouTube video (pinned for the team).
 
 Run `npm run db:reset` before presenting so the history and dates are fresh.
 
@@ -162,12 +162,13 @@ Edit it, then run `npm run db:reset`.
 ## Manual & video search (optional)
 Each equipment page in **Learn** has one search box with two sources:
 - **Manuals & web:** Google's Programmable Search **widget**, limited to the sites in your search engine (manufacturer
-  domains plus manual libraries). Google's Custom Search *JSON API* is closed to new projects (2026), so results are
-  rendered by Google in the page. To keep something, paste its link into **Add a link**: *Attach as manual* works only for
-  the manufacturer's own sites (`manufacturer_sources`, re-checked in the database); *Save for team* keeps any link as a
-  signed, unverified resource (`team_resources`).
+  domains plus manual libraries). Google's Custom Search *JSON API* is closed to new projects (2026), so Google renders
+  the results in the page, and its `rendered` callback lets us add a **📌 Pin** button to each one.
+- **Pin:** a result from the manufacturer's own site becomes the **verified manual** for every unit of the model
+  (`manufacturer_sources`, re-checked in the database). Anything else (manual libraries, videos, forums) is pinned for the
+  team as a signed, unverified resource (`team_resources`). No copy-pasting links.
 - **Videos:** YouTube Data API via `supabase/functions/search-resources` (key stays server-side), with thumbnails,
-  durations, and *Save for team*.
+  durations, and 📌 Pin.
 
 Setup:
 1. Google Cloud console: create a project, enable **YouTube Data API v3**, create an **API key** restricted to it.

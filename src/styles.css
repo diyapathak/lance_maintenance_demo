@@ -537,13 +537,10 @@ a { color: inherit; }
 /* No-equipment jobs: inline task-type select */
 .input--inline { padding: 6px 10px; font-weight: 600; max-width: 240px; }
 
-/* Google search widget + "Add a link" */
+/* Google search widget + 📌 Pin */
 .gcse-box { min-height: 40px; }
 .gcse-box .gsc-control-cse { padding: 0; border: 0; background: transparent; font-family: inherit; }
 .gcse-box .gs-title, .gcse-box .gs-title * { color: #1a4fb8 !important; }
-.add-link { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
-.add-link__fields { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
-@media (max-width: 600px) { .add-link__fields { grid-template-columns: 1fr; } }
 .row--wrap-start { flex-wrap: wrap; }
 /* New Programmable Search engines default to an "overlay" layout that floats
    results over the page. Pin it in place so results sit inline in the card. */
@@ -557,3 +554,13 @@ a { color: inherit; }
 .gsc-modal-background-image, .gsc-results-close-btn { display: none !important; }
 body.gsc-overflow-hidden { overflow: auto !important; }
 .gcse-box .gsc-above-wrapper-area, .gcse-box .gsc-webResult.gsc-result { padding-left: 0 !important; padding-right: 0 !important; }
+
+/* 📌 Pin: added to each Google result (by script) and each video */
+.pin-btn {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 6px;
+  min-height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: 600 13px/1 'Figtree', system-ui, sans-serif;
+}
+.pin-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.pin-btn.is-pinned { background: var(--accent-soft); border-color: transparent; color: var(--accent); cursor: default; }

@@ -3,8 +3,8 @@ import { useDeleteTeamResource, useTeamResources } from '../../data/hooks';
 import { ErrorState, Loading } from '../States';
 import { timeAgo } from '../../lib/format';
 
-/** Videos and links the team saved for this model. Signed and marked unverified. */
-export function TeamResources({ modelId, empty = 'Nothing saved yet.' }: { modelId: string; empty?: string }) {
+/** Videos and links the team pinned for this model. Signed and marked unverified. */
+export function TeamResources({ modelId, empty = 'Nothing pinned yet.' }: { modelId: string; empty?: string }) {
   const { propertyId, userId } = useMember();
   const resources = useTeamResources(propertyId, modelId);
   const remove = useDeleteTeamResource(propertyId, modelId);
@@ -28,7 +28,7 @@ export function TeamResources({ modelId, empty = 'Nothing saved yet.' }: { model
               {r.title}
             </a>
             <span className="muted small">
-              {r.source} · saved by {r.saver?.display_name} {timeAgo(r.created_at)} · unverified
+              {r.source} · pinned by {r.saver?.display_name} {timeAgo(r.created_at)} · unverified
               {r.saved_by === userId && (
                 <>
                   {' · '}

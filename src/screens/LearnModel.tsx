@@ -86,7 +86,7 @@ export function LearnModel() {
             ) : (
               <GuideList documents={documents.data} />
             )}
-            <h3 className="group__label">Saved by the team</h3>
+            <h3 className="group__label">Pinned by the team</h3>
             <TeamResources modelId={model.id} />
             <h3 className="group__label">Search</h3>
             <ResourceSearch model={model} />

@@ -290,7 +290,7 @@ function Reference({ wo }: { wo: WorkOrderDetail }) {
       </Section>
 
       <Section title="Videos & links" open={expanded}>
-        <TeamResources modelId={model.id} empty="Nothing saved yet. Search from the equipment page." />
+        <TeamResources modelId={model.id} empty="Nothing pinned yet. Search from the equipment page." />
       </Section>
 
       <Section

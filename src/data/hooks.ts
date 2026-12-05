@@ -273,3 +273,11 @@ export function useDeleteTeamResource(propertyId: string, modelId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.teamResources(propertyId, modelId) }),
   });
 }
+
+export function useManufacturerDomains(manufacturer: string) {
+  return useQuery({
+    queryKey: ['manufacturerDomains', manufacturer],
+    queryFn: () => api.fetchManufacturerDomains(manufacturer),
+    staleTime: Infinity,
+  });
+}
