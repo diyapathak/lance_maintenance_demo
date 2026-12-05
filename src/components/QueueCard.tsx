@@ -24,10 +24,7 @@ export function QueueCard({ wo, isNewToMe = false }: { wo: WorkOrderListItem; is
             <span className="chip-s chip-s--amber"><WrenchIcon size={14} />In progress</span>
           ) : wo.source === 'scheduled' ? (
             <span className="chip-s chip-s--neutral">To do</span>
-          ) : (
-            // Nobody has picked it up yet (status is still 'open').
-            <span className="chip-s chip-s--blue"><span className="dot" />New</span>
-          )}
+          ) : null /* unstarted requests need no status chip */}
           {wo.urgency === 'urgent' && !isDone && <span className="chip-s chip-s--red"><AlertIcon size={14} />Urgent</span>}
           {isNewToMe && <span className="chip-s chip-s--green"><SparkleIcon size={14} />New to you</span>}
           {(wo.asset || wo.task_type) && (
