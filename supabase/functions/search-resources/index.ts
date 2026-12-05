@@ -7,7 +7,8 @@
 // Flow
 //   1. Verify the caller is signed in (their JWT is forwarded, so RLS applies).
 //   2. Build the query from the model (or use the tech's edited query).
-//   3. Search YouTube; one extra call fetches durations.
+//   3. Search YouTube (broadening to the product name if the model number finds
+//      fewer than 3 videos); one extra call fetches durations.
 //   4. Without GOOGLE_API_KEY, return 'unavailable' so the app keeps working.
 //
 // Only the search text is sent to Google. The key never leaves the server.
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
 
   const { data: model } = await supabase
     .from('equipment_models')
-    .select('manufacturer, model_number')
+    .select('manufacturer, model_number, display_name')
     .eq('id', modelId)
     .maybeSingle();
   if (!model) return json({ error: 'Unknown equipment model' }, 404);
@@ -61,7 +62,16 @@ Deno.serve(async (req) => {
   }
 
   try {
-    return json({ status: 'ok', query: base, videos: await youtube(key, `${base} how to`) });
+    let videos = await youtube(key, `${base} how to`);
+    // Exact model numbers often have few videos; broaden to the product name
+    // ("Amana PTAC 12k BTU Heat Pump") when the default query finds fewer than 3.
+    const custom = typeof query === 'string' && query.trim() !== '';
+    if (videos.length < 3 && !custom) {
+      const seen = new Set(videos.map((v) => v.url));
+      const broader = await youtube(key, `${model.manufacturer} ${model.display_name}`);
+      videos = [...videos, ...broader.filter((v) => !seen.has(v.url))].slice(0, 6);
+    }
+    return json({ status: 'ok', query: base, videos });
   } catch (e) {
     console.error('search-resources youtube failed', e);
     return json({ status: 'unavailable', query: base, message: 'Video search failed. Try again in a moment.' });

@@ -55,36 +55,38 @@ insert into public.property_members (property_id, user_id, role) values
 -- ---------------------------------------------------------------------------
 -- Rooms
 -- ---------------------------------------------------------------------------
-insert into public.rooms (property_id, number, floor, room_type)
-select '10000000-0000-0000-0000-000000000001', n::text, n / 100,
+-- IDs are derived from stable names (md5 → uuid) so links and open pages
+-- survive `npm run db:reset`.
+insert into public.rooms (id, property_id, number, floor, room_type)
+select md5('room:harborview:' || n)::uuid, '10000000-0000-0000-0000-000000000001', n::text, n / 100,
        case when n % 2 = 0 then 'King' else 'Double Queen' end
 from unnest(array[221,222,223,224,225,226, 310,311,312,313,314, 410,411,412,413]) as n;
 
-insert into public.rooms (property_id, number, floor, room_type) values
-  ('10000000-0000-0000-0000-000000000002', '101', 1, 'King'),
-  ('10000000-0000-0000-0000-000000000002', '102', 1, 'Double Queen');
+insert into public.rooms (id, property_id, number, floor, room_type) values
+  (md5('room:ridgeline:101')::uuid, '10000000-0000-0000-0000-000000000002', '101', 1, 'King'),
+  (md5('room:ridgeline:102')::uuid, '10000000-0000-0000-0000-000000000002', '102', 1, 'Double Queen');
 
 -- ---------------------------------------------------------------------------
 -- Equipment catalog
 -- Resideo T6 Pro TH6320U2008 is a real model used as a fictional fixture; its
 -- guide is attached below. Other models have no verified document (yet).
 -- ---------------------------------------------------------------------------
-insert into public.equipment_models (manufacturer, model_number, display_name, equipment_type, category, symptom_keywords) values
-  ('Resideo', 'TH6320U2008', 'T6 Pro Programmable Thermostat', 'thermostat', 'HVAC',
+insert into public.equipment_models (id, manufacturer, model_number, display_name, equipment_type, category, symptom_keywords) values
+  (md5('model:TH6320U2008')::uuid, 'Resideo', 'TH6320U2008', 'T6 Pro Programmable Thermostat', 'thermostat', 'HVAC',
    '{ac,a/c,air,cool,cold,hot,heat,warm,temp,temperature,thermostat,setpoint,display}'),
-  ('Resideo', 'TH4110U2005', 'T4 Pro Programmable Thermostat', 'thermostat', 'HVAC',
+  (md5('model:TH4110U2005')::uuid, 'Resideo', 'TH4110U2005', 'T4 Pro Programmable Thermostat', 'thermostat', 'HVAC',
    '{ac,a/c,air,cool,cold,hot,heat,warm,temp,temperature,thermostat,setpoint,display}'),
-  ('Amana', 'PTH123G35AXXX', 'PTAC 12k BTU Heat Pump', 'ptac', 'HVAC',
+  (md5('model:PTH123G35AXXX')::uuid, 'Amana', 'PTH123G35AXXX', 'PTAC 12k BTU Heat Pump', 'ptac', 'HVAC',
    '{ac,a/c,air,cool,cold,hot,heat,warm,noise,loud,rattle,leak,water,drip,smell,filter,blowing}'),
-  ('Coastline Appliance', 'CR-32S', 'Compact Refrigerator 3.2 cu ft', 'refrigerator', 'Appliances',
+  (md5('model:CR-32S')::uuid, 'Coastline Appliance', 'CR-32S', 'Compact Refrigerator 3.2 cu ft', 'refrigerator', 'Appliances',
    '{fridge,refrigerator,minibar,cold,warm,leak,water,noise}'),
-  ('Vistaline', 'HT-43', 'Hospitality TV 43"', 'television', 'Technology',
+  (md5('model:HT-43')::uuid, 'Vistaline', 'HT-43', 'Hospitality TV 43"', 'television', 'Technology',
    '{tv,television,remote,channel,screen,cable,hdmi}');
 
 -- Every Harborview room: PTAC, wall thermostat (T6 Pro on floors 2-3, T4 Pro on floor 4),
 -- kitchenette refrigerator, bedroom television.
-insert into public.assets (room_id, model_id, label)
-select r.id, m.id, x.label
+insert into public.assets (id, room_id, model_id, label)
+select md5('asset:' || r.id || ':' || x.label)::uuid, r.id, m.id, x.label
 from public.rooms r
 cross join (values
   ('PTAC',                     'PTH123G35AXXX'),
@@ -97,8 +99,8 @@ join public.equipment_models m
 where r.property_id = '10000000-0000-0000-0000-000000000001';
 
 -- Ridgeline: one thermostat of the same model (same model, different property).
-insert into public.assets (room_id, model_id, label)
-select r.id, m.id, 'Wall thermostat'
+insert into public.assets (id, room_id, model_id, label)
+select md5('asset:' || r.id || ':Wall thermostat')::uuid, r.id, m.id, 'Wall thermostat'
 from public.rooms r, public.equipment_models m
 where r.property_id = '10000000-0000-0000-0000-000000000002' and r.number = '101'
   and m.model_number = 'TH6320U2008';
@@ -106,7 +108,9 @@ where r.property_id = '10000000-0000-0000-0000-000000000002' and r.number = '101
 -- ---------------------------------------------------------------------------
 -- Task types
 -- ---------------------------------------------------------------------------
-insert into public.task_types (name, equipment_type, checklist) values
+insert into public.task_types (id, name, equipment_type, checklist)
+select md5('task:' || v.name)::uuid, v.name, v.equipment_type, v.checklist
+from (values
   ('Thermostat troubleshooting', 'thermostat', '{}'),
   ('PTAC repair',                'ptac',       '{}'),
   ('AC filter change',           'ptac', array[
@@ -123,7 +127,8 @@ insert into public.task_types (name, equipment_type, checklist) values
   ('General repair',             null,           '{}'),
   ('Plumbing fixture',           null,           '{}'),
   ('Paint / drywall',            null,           '{}'),
-  ('Furniture / fixtures',       null,           '{}');
+  ('Furniture / fixtures',       null,           '{}')
+) as v(name, equipment_type, checklist);
 
 -- ---------------------------------------------------------------------------
 -- Shared knowledge
@@ -253,12 +258,15 @@ where r.property_id = '10000000-0000-0000-0000-000000000002' and r.number = '102
 -- Daily readings (stand-in for Lance's Readings). Fictional points and values.
 -- Yesterday's readings exist; today's are left for the demo.
 -- ---------------------------------------------------------------------------
-insert into public.reading_points (property_id, name, location, unit, sort) values
+insert into public.reading_points (id, property_id, name, location, unit, sort)
+select md5('point:' || v.name)::uuid, v.property_id::uuid, v.name, v.location, v.unit, v.sort
+from (values
   ('10000000-0000-0000-0000-000000000001', 'Boiler supply temp',   'Boiler room',     '°F',  1),
   ('10000000-0000-0000-0000-000000000001', 'Boiler return temp',   'Boiler room',     '°F',  2),
   ('10000000-0000-0000-0000-000000000001', 'Domestic hot water',   'Boiler room',     '°F',  3),
   ('10000000-0000-0000-0000-000000000001', 'Pool chlorine',        'Pool',            'ppm', 4),
-  ('10000000-0000-0000-0000-000000000001', 'Pool pH',              'Pool',            'pH',  5);
+  ('10000000-0000-0000-0000-000000000001', 'Pool pH',              'Pool',            'pH',  5)
+) as v(property_id, name, location, unit, sort);
 
 insert into public.readings (point_id, value, recorded_by, recorded_at)
 select p.id, v.value, '00000000-0000-0000-0000-0000000000a3', now() - interval '1 day'

@@ -22,6 +22,7 @@ function friendlyMessage(error: PgError): string {
   if (error.code === '23503' && error.message.includes('asset_id_room_id')) {
     return 'That equipment is not in this room.';
   }
+  if (error.code === '23503') return 'This page is out of date. Refresh and try again.';
   if (error.code === '42501') return 'You don’t have permission to do that.';
   return error.message;
 }
@@ -359,7 +360,7 @@ export type SearchResponse =
 /** YouTube videos about a model (server-side, so the API key stays private). Manuals use Google's widget in the browser. */
 export async function searchResources(args: { modelId: string; query?: string }): Promise<SearchResponse> {
   const { data, error } = await supabase.functions.invoke<SearchResponse>('search-resources', { body: args });
-  if (error || !data) throw new Error('Search is unavailable right now.');
+  if (error || !data) throw new Error('Search is unavailable right now. If you just reset the demo, refresh the page.');
   return data;
 }
 
