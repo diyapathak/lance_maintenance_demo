@@ -40,7 +40,7 @@ export function WorkOrder() {
 
   return (
     <section className="screen">
-      <Link to="/today" className="back-link">‹ {isMaintenance ? 'Today' : 'Requests'}</Link>
+      <Link to={isMaintenance ? '/today' : '/requests'} className="back-link">‹ {isMaintenance ? 'My work' : 'Requests'}</Link>
 
       <RequestHeader wo={wo} />
 

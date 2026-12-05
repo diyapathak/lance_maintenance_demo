@@ -26,7 +26,9 @@ try {
   // 1. Front desk creates the request
   await page.goto(BASE);
   await page.getByRole('button', { name: /Maya Ortiz/ }).click();
-  await expectText('What did the guest say?', 'Maya lands on New request');
+  await expectText('Guest requests', 'Maya lands on Requests');
+  await page.getByRole('link', { name: 'New request' }).click();
+  await expectText('What did the guest say?', 'New request form opens from +');
   await page.getByLabel('Room').fill('225');
   await expectText('Room 225 · Floor 2', 'room confirmed');
   await page.getByLabel('What did the guest say?').fill("AC isn't working");

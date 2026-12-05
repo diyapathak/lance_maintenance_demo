@@ -1,29 +1,18 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { useMember } from '../auth/SessionProvider';
 import { useMyCompletedTaskTypes, useQueue, useReadingPoints } from '../data/hooks';
 import type { WorkOrderListItem } from '../data/api';
 import { ErrorState, Loading } from '../components/States';
-import {
-  AlertIcon,
-  CalendarIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  ClockIcon,
-  GaugeIcon,
-  PlusIcon,
-  SearchIcon,
-  SparkleIcon,
-  WrenchIcon,
-} from '../components/Icons';
+import { CalendarIcon, CheckIcon, ChevronRightIcon, GaugeIcon, PlusIcon, SearchIcon } from '../components/Icons';
+import { QueueCard, matchesSearch } from '../components/QueueCard';
 import { recordedToday } from './Readings';
-import { dueLabel, isToday, timeAgo } from '../lib/format';
+import { isToday } from '../lib/format';
 
 /**
- * "My work": one scrolling page in the order of a technician's day, styled
- * after Lance's mobile list. To-Dos first, then Readings (maintenance only),
- * then preventive maintenance, then a collapsible "Done today".
- * Front desk sees the same page without Readings and with no actions.
+ * Maintenance "My work": one scrolling page in the order of a technician's day,
+ * styled after Lance's mobile list. To-Dos, then Readings, then preventive
+ * maintenance, then a collapsible "Done today". Front desk uses Requests instead.
  */
 export function Today() {
   const { propertyId, role, userId } = useMember();
@@ -33,6 +22,7 @@ export function Today() {
   const readingPoints = useReadingPoints(propertyId, isMaintenance);
   const [search, setSearch] = useState('');
 
+  if (!isMaintenance) return <Navigate to="/requests" replace />;
   if (queue.isPending) return <Loading />;
   if (queue.isError) return <ErrorState error={queue.error} onRetry={() => queue.refetch()} />;
 
@@ -52,8 +42,8 @@ export function Today() {
     <section className="screen queue">
       <header className="queue__hero">
         <div>
-          <p className="eyebrow">{isMaintenance ? 'Maintenance' : 'Front desk'}</p>
-          <h1 className="hero-title">{isMaintenance ? 'Your work for today' : 'Requests today'}</h1>
+          <p className="eyebrow">Maintenance</p>
+          <h1 className="hero-title">Your work for today</h1>
           <p className="hero-sub">
             {todos.length} to-do{todos.length === 1 ? '' : 's'} · {pms.length} PM{pms.length === 1 ? '' : 's'}
             {queue.isFetching ? ' · updating…' : ''}
@@ -113,7 +103,7 @@ export function Today() {
         ) : (
           <ul className="cards">
             {doneToday.map((wo) => (
-              <li key={wo.id}><QueueCard wo={wo} isNewToMe={false} /></li>
+              <li key={wo.id}><QueueCard wo={wo} /></li>
             ))}
           </ul>
         )}
@@ -153,54 +143,6 @@ function QueueSection({
       )}
     </section>
   );
-}
-
-function QueueCard({ wo, isNewToMe }: { wo: WorkOrderListItem; isNewToMe: boolean }) {
-  const isDone = wo.status === 'completed';
-  const when = isDone
-    ? `${wo.completer?.display_name ?? 'Unknown'} · ${timeAgo(wo.completed_at!)}`
-    : wo.source === 'scheduled' && wo.scheduled_for
-      ? dueLabel(wo.scheduled_for)
-      : timeAgo(wo.created_at);
-
-  return (
-    <Link to={`/work-orders/${wo.id}`} className={`qcard${wo.status === 'in_progress' ? ' qcard--active' : ''}`}>
-      <span className="qcard__room">{wo.room.number}</span>
-      <span className="qcard__body">
-        <span className="qcard__title">{wo.request_text}</span>
-        <span className="chips-row">
-          {isDone ? (
-            <span className="chip-s chip-s--green"><CheckIcon size={14} />Done</span>
-          ) : wo.status === 'in_progress' ? (
-            <span className="chip-s chip-s--amber"><WrenchIcon size={14} />In progress</span>
-          ) : wo.source === 'scheduled' ? (
-            <span className="chip-s chip-s--neutral">To do</span>
-          ) : (
-            // Nobody has picked it up yet (status is still 'open').
-            <span className="chip-s chip-s--blue"><span className="dot" />New</span>
-          )}
-          {wo.urgency === 'urgent' && !isDone && <span className="chip-s chip-s--red"><AlertIcon size={14} />Urgent</span>}
-          {isNewToMe && <span className="chip-s chip-s--green"><SparkleIcon size={14} />New to you</span>}
-          {(wo.asset || wo.task_type) && (
-            <span className="chip-s chip-s--lavender">{wo.asset?.label ?? wo.task_type?.name}</span>
-          )}
-        </span>
-        <span className="qcard__meta">
-          {wo.source === 'scheduled' && !isDone ? <CalendarIcon size={14} /> : <ClockIcon size={14} />}
-          {when}
-        </span>
-      </span>
-      <ChevronRightIcon size={20} className="qcard__chevron" />
-    </Link>
-  );
-}
-
-/** Room number prefix, or any word in the request, equipment, or task type. */
-function matchesSearch(wo: WorkOrderListItem, query: string) {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  if (wo.room.number.startsWith(q)) return true;
-  return [wo.request_text, wo.asset?.label, wo.task_type?.name].some((s) => s?.toLowerCase().includes(q));
 }
 
 /** To-Dos: reactive work (urgent first, newest first). PMs: scheduled work by due date. */

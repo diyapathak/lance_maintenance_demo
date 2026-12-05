@@ -1,0 +1,53 @@
+import { Link } from 'react-router';
+import type { WorkOrderListItem } from '../data/api';
+import { AlertIcon, CalendarIcon, CheckIcon, ChevronRightIcon, ClockIcon, SparkleIcon, WrenchIcon } from './Icons';
+import { dueLabel, timeAgo } from '../lib/format';
+
+/** Ticket card styled after Lance's mobile list: big room number, status chips, time. Shared by both roles. */
+export function QueueCard({ wo, isNewToMe = false }: { wo: WorkOrderListItem; isNewToMe?: boolean }) {
+  const isDone = wo.status === 'completed';
+  const when = isDone
+    ? `${wo.completer?.display_name ?? 'Unknown'} · ${timeAgo(wo.completed_at!)}`
+    : wo.source === 'scheduled' && wo.scheduled_for
+      ? dueLabel(wo.scheduled_for)
+      : timeAgo(wo.created_at);
+
+  return (
+    <Link to={`/work-orders/${wo.id}`} className={`qcard${wo.status === 'in_progress' ? ' qcard--active' : ''}`}>
+      <span className="qcard__room">{wo.room.number}</span>
+      <span className="qcard__body">
+        <span className="qcard__title">{wo.request_text}</span>
+        <span className="chips-row">
+          {isDone ? (
+            <span className="chip-s chip-s--green"><CheckIcon size={14} />Done</span>
+          ) : wo.status === 'in_progress' ? (
+            <span className="chip-s chip-s--amber"><WrenchIcon size={14} />In progress</span>
+          ) : wo.source === 'scheduled' ? (
+            <span className="chip-s chip-s--neutral">To do</span>
+          ) : (
+            // Nobody has picked it up yet (status is still 'open').
+            <span className="chip-s chip-s--blue"><span className="dot" />New</span>
+          )}
+          {wo.urgency === 'urgent' && !isDone && <span className="chip-s chip-s--red"><AlertIcon size={14} />Urgent</span>}
+          {isNewToMe && <span className="chip-s chip-s--green"><SparkleIcon size={14} />New to you</span>}
+          {(wo.asset || wo.task_type) && (
+            <span className="chip-s chip-s--lavender">{wo.asset?.label ?? wo.task_type?.name}</span>
+          )}
+        </span>
+        <span className="qcard__meta">
+          {wo.source === 'scheduled' && !isDone ? <CalendarIcon size={14} /> : <ClockIcon size={14} />}
+          {when}
+        </span>
+      </span>
+      <ChevronRightIcon size={20} className="qcard__chevron" />
+    </Link>
+  );
+}
+
+/** Room number prefix, or any word in the request, equipment, or task type. */
+export function matchesSearch(wo: WorkOrderListItem, query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  if (wo.room.number.startsWith(q)) return true;
+  return [wo.request_text, wo.asset?.label, wo.task_type?.name].some((s) => s?.toLowerCase().includes(q));
+}

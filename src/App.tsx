@@ -11,6 +11,7 @@ import { Registry } from './screens/Registry';
 import { RoomDetail } from './screens/RoomDetail';
 import { AssetDetail } from './screens/AssetDetail';
 import { Readings } from './screens/Readings';
+import { Requests } from './screens/Requests';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
@@ -29,10 +30,12 @@ function AuthGate() {
   return <Outlet />;
 }
 
-/** Front desk starts on the request form; maintenance starts on today's queue. */
+/** Each role's home: front desk tracks guest requests; maintenance works today's list. */
+export const homePath = (role: string | undefined) => (role === 'front_desk' ? '/requests' : '/today');
+
 function Home() {
   const { membership } = useSession();
-  return <Navigate to={membership?.role === 'front_desk' ? '/requests/new' : '/today'} replace />;
+  return <Navigate to={homePath(membership?.role)} replace />;
 }
 
 const router = createBrowserRouter([
@@ -43,6 +46,7 @@ const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <Home /> },
+          { path: 'requests', element: <Requests /> },
           { path: 'requests/new', element: <NewRequest /> },
           { path: 'today', element: <Today /> },
           { path: 'readings', element: <Readings /> },
