@@ -5,7 +5,7 @@
 // 2026), so this function only calls the YouTube Data API v3 (free default quota).
 //
 // Flow
-//   1. Verify the caller is signed in (their JWT is forwarded, so RLS applies).
+//   1. Require a signed-in caller (gateway-verified JWT, forwarded so RLS applies).
 //   2. Build the query from the model (or use the tech's edited query).
 //   3. Search YouTube (broadening to the product name if the model number finds
 //      fewer than 3 videos); one extra call fetches durations.
@@ -38,11 +38,15 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
+  // Supabase's gateway verifies the JWT signature before this runs (verify_jwt),
+  // and the database re-checks it on every query below (RLS: signed-in users only).
+  // We deliberately don't call auth.getUser(): it also requires the session row
+  // to exist, which `db reset` wipes while browsers still hold valid tokens.
+  const authorization = req.headers.get('Authorization') ?? '';
+  if (!authorization.startsWith('Bearer ')) return json({ error: 'Sign in required' }, 401);
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
-    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    global: { headers: { Authorization: authorization } },
   });
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return json({ error: 'Sign in required' }, 401);
 
   const { modelId, query } = await req.json().catch(() => ({}));
   if (typeof modelId !== 'string') return json({ error: 'modelId is required' }, 400);
