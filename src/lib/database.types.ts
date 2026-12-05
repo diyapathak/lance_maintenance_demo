@@ -297,6 +297,82 @@ export type Database = {
           },
         ]
       }
+      reading_points: {
+        Row: {
+          id: string
+          location: string | null
+          name: string
+          property_id: string
+          sort: number
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          location?: string | null
+          name: string
+          property_id: string
+          sort?: number
+          unit: string
+        }
+        Update: {
+          id?: string
+          location?: string | null
+          name?: string
+          property_id?: string
+          sort?: number
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reading_points_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      readings: {
+        Row: {
+          id: string
+          point_id: string
+          recorded_at: string
+          recorded_by: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          point_id: string
+          recorded_at?: string
+          recorded_by?: string
+          value: number
+        }
+        Update: {
+          id?: string
+          point_id?: string
+          recorded_at?: string
+          recorded_by?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "readings_point_id_fkey"
+            columns: ["point_id"]
+            isOneToOne: false
+            referencedRelation: "reading_points"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "readings_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rooms: {
         Row: {
           floor: number
@@ -540,6 +616,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      reading_point_property: { Args: { p_point_id: string }; Returns: string }
       room_property: { Args: { p_room_id: string }; Returns: string }
       shares_property: { Args: { p_user_id: string }; Returns: boolean }
       similar_work: {

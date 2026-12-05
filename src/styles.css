@@ -388,3 +388,29 @@ a { color: inherit; }
 .chip-s--blue { background: var(--blue-soft); color: var(--blue); }
 .chip-s--neutral { background: var(--surface-2); color: var(--muted); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+/* My work sections */
+.queue__section { display: flex; flex-direction: column; gap: 10px; }
+.queue__heading h2 { display: flex; align-items: center; gap: 8px; }
+.count-badge {
+  display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px;
+  border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700;
+}
+.qcard__room--icon { color: var(--accent); background: var(--accent-soft); }
+.done-section { border-top: 1px solid var(--border); padding-top: 12px; }
+.done-section > summary {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; padding: 6px 0;
+}
+.done-section > summary::-webkit-details-marker { display: none; }
+.done-section > summary::after { content: '⌄'; margin-left: auto; font-size: 20px; color: var(--muted); transition: transform .15s; }
+.done-section[open] > summary::after { transform: rotate(180deg); }
+.done-section__title { font-size: 20px; font-weight: 700; }
+.done-section .cards { margin-top: 10px; }
+
+/* Readings form */
+.reading { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.reading__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.reading__name { font-weight: 700; font-size: 16px; }
+.reading__input { display: flex; align-items: center; gap: 8px; }
+.reading__input .input { max-width: 160px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.reading__unit { color: var(--muted); font-weight: 600; }

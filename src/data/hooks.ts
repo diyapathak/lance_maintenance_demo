@@ -18,6 +18,7 @@ export const keys = {
   taskTypes: () => ['taskTypes'] as const,
   note: (propertyId: string, modelId: string) => ['note', propertyId, modelId] as const,
   documents: (modelId: string) => ['documents', modelId] as const,
+  readings: (propertyId: string) => ['readings', propertyId] as const,
 
   workOrders: () => ['workOrders'] as const,
   queue: (propertyId: string) => ['workOrders', 'queue', propertyId] as const,
@@ -185,5 +186,24 @@ export function useDocuments(modelId: string | undefined) {
     queryKey: keys.documents(modelId ?? ''),
     queryFn: () => api.fetchDocuments(modelId!),
     enabled: !!modelId,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Daily readings
+// ---------------------------------------------------------------------------
+export function useReadingPoints(propertyId: string, enabled = true) {
+  return useQuery({
+    queryKey: keys.readings(propertyId),
+    queryFn: () => api.fetchReadingPoints(propertyId),
+    enabled,
+  });
+}
+
+export function useSaveReadings(propertyId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.saveReadings,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.readings(propertyId) }),
   });
 }

@@ -237,3 +237,23 @@ insert into public.work_orders (room_id, request_text, source, status, created_b
 select r.id, 'Bathroom faucet is leaking', 'front_desk', 'open', '00000000-0000-0000-0000-0000000000b1'
 from public.rooms r
 where r.property_id = '10000000-0000-0000-0000-000000000002' and r.number = '102';
+
+-- ---------------------------------------------------------------------------
+-- Daily readings (stand-in for Lance's Readings). Fictional points and values.
+-- Yesterday's readings exist; today's are left for the demo.
+-- ---------------------------------------------------------------------------
+insert into public.reading_points (property_id, name, location, unit, sort) values
+  ('10000000-0000-0000-0000-000000000001', 'Boiler supply temp',   'Boiler room',     '°F',  1),
+  ('10000000-0000-0000-0000-000000000001', 'Boiler return temp',   'Boiler room',     '°F',  2),
+  ('10000000-0000-0000-0000-000000000001', 'Domestic hot water',   'Boiler room',     '°F',  3),
+  ('10000000-0000-0000-0000-000000000001', 'Pool chlorine',        'Pool',            'ppm', 4),
+  ('10000000-0000-0000-0000-000000000001', 'Pool pH',              'Pool',            'pH',  5);
+
+insert into public.readings (point_id, value, recorded_by, recorded_at)
+select p.id, v.value, '00000000-0000-0000-0000-0000000000a3', now() - interval '1 day'
+from public.reading_points p
+join (values
+  ('Boiler supply temp', 142), ('Boiler return temp', 121), ('Domestic hot water', 124),
+  ('Pool chlorine', 2.4), ('Pool pH', 7.4)
+) as v(name, value) on v.name = p.name
+where p.property_id = '10000000-0000-0000-0000-000000000001';

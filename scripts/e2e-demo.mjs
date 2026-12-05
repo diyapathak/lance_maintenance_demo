@@ -91,12 +91,20 @@ try {
   ok('Room 312 thermostat (same model) shows edited note');
 
   // 8. Scheduled PM is a repeat for Jordan
-  await page.goto(`${BASE}/today?tab=scheduled`);
+  await page.goto(`${BASE}/today`);
   await page.getByText('Monthly AC filter change').first().click();
   await expectText('You’ve done this before', 'repeat banner on filter change');
   await expectText('Knock, announce', 'checklist steps');
   await expectText('Filters per unit', 'PTAC note preview on PM');
   await shot('pm-repeat');
+
+  // 8b. Daily readings (stand-in for Lance's Readings)
+  await page.goto(`${BASE}/today`);
+  await page.getByText('Daily readings').click();
+  await page.getByLabel('Boiler supply temp in °F').fill('141');
+  await page.getByRole('button', { name: /Save 1 reading/ }).click();
+  await expectText('1/5 recorded today', 'reading saved');
+  await shot('readings');
 
   // 9. Registry grid and Find manual on a T4 Pro (no guide yet)
   await page.goto(`${BASE}/registry`);

@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { useMember } from '../auth/SessionProvider';
-import { useMyCompletedTaskTypes, useQueue } from '../data/hooks';
+import { useMyCompletedTaskTypes, useQueue, useReadingPoints } from '../data/hooks';
 import type { WorkOrderListItem } from '../data/api';
 import { ErrorState, Loading } from '../components/States';
 import {
@@ -10,43 +10,43 @@ import {
   CheckIcon,
   ChevronRightIcon,
   ClockIcon,
+  GaugeIcon,
   PlusIcon,
   SearchIcon,
   SparkleIcon,
   WrenchIcon,
 } from '../components/Icons';
-import { dueLabel, timeAgo } from '../lib/format';
-
-type Tab = 'open' | 'scheduled' | 'done';
-const TABS: { id: Tab; label: string; heading: string; sortNote: string; empty: string }[] = [
-  { id: 'open', label: 'Open', heading: 'Open requests', sortNote: 'Urgent first', empty: 'No open requests. New guest requests show up here.' },
-  { id: 'scheduled', label: 'Scheduled', heading: 'Scheduled maintenance', sortNote: 'By due date', empty: 'No scheduled work due.' },
-  { id: 'done', label: 'Done', heading: 'Done this week', sortNote: 'Newest first', empty: 'Nothing completed in the last 7 days.' },
-];
+import { recordedToday } from './Readings';
+import { dueLabel, isToday, timeAgo } from '../lib/format';
 
 /**
- * Maintenance queue (and the front desk's read-only "Requests" view).
- * Styled after Lance's mobile housekeeping list: big room numbers, status chips.
+ * "My work": one scrolling page in the order of a technician's day, styled
+ * after Lance's mobile list. To-Dos first, then Readings (maintenance only),
+ * then preventive maintenance, then a collapsible "Done today".
+ * Front desk sees the same page without Readings and with no actions.
  */
 export function Today() {
   const { propertyId, role, userId } = useMember();
   const isMaintenance = role === 'maintenance';
   const queue = useQueue(propertyId);
   const myTaskTypes = useMyCompletedTaskTypes(propertyId, userId, isMaintenance);
-  const [params, setParams] = useSearchParams();
+  const readingPoints = useReadingPoints(propertyId, isMaintenance);
   const [search, setSearch] = useState('');
-  const tab = TABS.find((t) => t.id === params.get('tab')) ?? TABS[0];
 
   if (queue.isPending) return <Loading />;
   if (queue.isError) return <ErrorState error={queue.error} onRetry={() => queue.refetch()} />;
 
-  const groups = splitQueue(queue.data);
-  const items = groups[tab.id].filter((wo) => matchesSearch(wo, search));
+  const visible = queue.data.filter((wo) => matchesSearch(wo, search));
+  const { todos, pms, doneToday } = splitQueue(visible);
 
-  // "New to you" is only known once a task type is set: scheduled PMs right away,
+  // "New to you" is only known once a task type is set: PMs right away,
   // guest requests after maintenance confirms the equipment.
   const isNewToMe = (wo: WorkOrderListItem) =>
     isMaintenance && !!myTaskTypes.data && !!wo.task_type && wo.status !== 'completed' && !myTaskTypes.data.has(wo.task_type.id);
+
+  const readings = readingPoints.data;
+  const readingsDone = readings?.filter(recordedToday).length ?? 0;
+  const showReadings = isMaintenance && !!readings?.length && (!search || 'daily readings'.includes(search.trim().toLowerCase()));
 
   return (
     <section className="screen queue">
@@ -55,27 +55,14 @@ export function Today() {
           <p className="eyebrow">{isMaintenance ? 'Maintenance' : 'Front desk'}</p>
           <h1 className="hero-title">{isMaintenance ? 'Your work for today' : 'Requests today'}</h1>
           <p className="hero-sub">
-            {groups.open.length} open · {groups.scheduled.length} scheduled
+            {todos.length} to-do{todos.length === 1 ? '' : 's'} · {pms.length} PM{pms.length === 1 ? '' : 's'}
+            {queue.isFetching ? ' · updating…' : ''}
           </p>
         </div>
         <Link to="/requests/new" className="fab" aria-label="New request">
           <PlusIcon size={24} />
         </Link>
       </header>
-
-      <div className="pill-tabs" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab.id === t.id}
-            className={`pill-tab${tab.id === t.id ? ' is-active' : ''}`}
-            onClick={() => setParams(t.id === 'open' ? {} : { tab: t.id }, { replace: true })}
-          >
-            {t.label} <span className="pill-tab__count">{groups[t.id].length}</span>
-          </button>
-        ))}
-      </div>
 
       <label className="search">
         <SearchIcon size={20} />
@@ -88,20 +75,80 @@ export function Today() {
         />
       </label>
 
-      <div className="queue__heading">
-        <h2>{tab.heading}</h2>
-        <span className="muted small">{queue.isFetching ? 'Updating…' : tab.sortNote}</span>
-      </div>
+      <QueueSection title="To-Dos" count={todos.length} note="Urgent first" empty="No open requests.">
+        {todos.map((wo) => <QueueCard key={wo.id} wo={wo} isNewToMe={isNewToMe(wo)} />)}
+      </QueueSection>
 
-      {items.length === 0 ? (
-        <p className="queue__empty">{search ? `Nothing matches “${search}”.` : tab.empty}</p>
+      {showReadings && (
+        <QueueSection title="Readings" count={readings!.length - readingsDone} note="Daily">
+          <Link to="/readings" className={`qcard${readingsDone === readings!.length ? '' : ' qcard--todo'}`}>
+            <span className="qcard__room qcard__room--icon"><GaugeIcon size={26} /></span>
+            <span className="qcard__body">
+              <span className="qcard__title">Daily readings</span>
+              <span className="chips-row">
+                {readingsDone === readings!.length ? (
+                  <span className="chip-s chip-s--green"><CheckIcon size={14} />Done</span>
+                ) : (
+                  <span className="chip-s chip-s--neutral">{readingsDone}/{readings!.length} recorded</span>
+                )}
+              </span>
+              <span className="qcard__meta"><CalendarIcon size={14} />Due today</span>
+            </span>
+            <ChevronRightIcon size={20} className="qcard__chevron" />
+          </Link>
+        </QueueSection>
+      )}
+
+      <QueueSection title="Preventive maintenance" count={pms.length} note="By due date" empty="No PMs due.">
+        {pms.map((wo) => <QueueCard key={wo.id} wo={wo} isNewToMe={isNewToMe(wo)} />)}
+      </QueueSection>
+
+      <details className="done-section">
+        <summary>
+          <span className="done-section__title">Done today</span>
+          <span className="count-badge">{doneToday.length}</span>
+        </summary>
+        {doneToday.length === 0 ? (
+          <p className="queue__empty">Nothing completed yet today.</p>
+        ) : (
+          <ul className="cards">
+            {doneToday.map((wo) => (
+              <li key={wo.id}><QueueCard wo={wo} isNewToMe={false} /></li>
+            ))}
+          </ul>
+        )}
+      </details>
+    </section>
+  );
+}
+
+function QueueSection({
+  title,
+  count,
+  note,
+  empty,
+  children,
+}: {
+  title: string;
+  count: number;
+  note: string;
+  empty?: string;
+  children: ReactNode;
+}) {
+  const items = Array.isArray(children) ? children : [children];
+  return (
+    <section className="queue__section">
+      <div className="queue__heading">
+        <h2>
+          {title} <span className="count-badge">{count}</span>
+        </h2>
+        <span className="muted small">{note}</span>
+      </div>
+      {items.length === 0 && empty ? (
+        <p className="queue__empty">{empty}</p>
       ) : (
         <ul className="cards">
-          {items.map((wo) => (
-            <li key={wo.id}>
-              <QueueCard wo={wo} isNewToMe={isNewToMe(wo)} />
-            </li>
-          ))}
+          {items.map((child, i) => <li key={i}>{child}</li>)}
         </ul>
       )}
     </section>
@@ -156,18 +203,18 @@ function matchesSearch(wo: WorkOrderListItem, query: string) {
   return [wo.request_text, wo.asset?.label, wo.task_type?.name].some((s) => s?.toLowerCase().includes(q));
 }
 
-/** Open = reactive work not yet done (urgent first, newest first); Scheduled = PMs by due date. */
+/** To-Dos: reactive work (urgent first, newest first). PMs: scheduled work by due date. */
 function splitQueue(rows: WorkOrderListItem[]) {
   const active = rows.filter((r) => r.status !== 'completed');
   return {
-    open: active
+    todos: active
       .filter((r) => r.source !== 'scheduled')
       .sort((a, b) => urgencyRank(b) - urgencyRank(a) || b.created_at.localeCompare(a.created_at)),
-    scheduled: active
+    pms: active
       .filter((r) => r.source === 'scheduled')
       .sort((a, b) => (a.scheduled_for ?? '').localeCompare(b.scheduled_for ?? '')),
-    done: rows
-      .filter((r) => r.status === 'completed')
+    doneToday: rows
+      .filter((r) => r.status === 'completed' && r.completed_at && isToday(r.completed_at))
       .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? '')),
   };
 }

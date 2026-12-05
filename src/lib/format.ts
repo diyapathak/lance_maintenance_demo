@@ -26,3 +26,8 @@ export function dueLabel(dateOnly: string): string {
   if (dateOnly === today) return 'Due today';
   return dateOnly < today ? `Overdue · ${shortDate(dateOnly)}` : `Due ${shortDate(dateOnly)}`;
 }
+
+/** True when the timestamp falls on today's local date. */
+export function isToday(iso: string): boolean {
+  return new Date(iso).toDateString() === new Date().toDateString();
+}

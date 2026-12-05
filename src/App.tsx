@@ -10,6 +10,7 @@ import { WorkOrder } from './screens/WorkOrder';
 import { Registry } from './screens/Registry';
 import { RoomDetail } from './screens/RoomDetail';
 import { AssetDetail } from './screens/AssetDetail';
+import { Readings } from './screens/Readings';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
@@ -44,6 +45,7 @@ const router = createBrowserRouter([
           { index: true, element: <Home /> },
           { path: 'requests/new', element: <NewRequest /> },
           { path: 'today', element: <Today /> },
+          { path: 'readings', element: <Readings /> },
           { path: 'work-orders/:id', element: <WorkOrder /> },
           { path: 'registry', element: <Registry /> },
           { path: 'registry/rooms/:number', element: <RoomDetail /> },

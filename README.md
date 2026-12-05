@@ -72,7 +72,7 @@ Password for all: `lance-demo-2026` (set by `VITE_DEMO_PASSWORD`).
 4. **The reference is shared.** Tap *Edit in Registry*, change *Calibration* to 74, and save. The editor says it applies to all 11 units of that model.
    Go back to the job and it shows 74 ("Updated just now by Jordan"). Room 312's thermostat shows it too.
 5. **Close the loop.** Add an optional write-up, then *Complete job*. Open the thermostat in the Registry: the job is in its service history.
-6. **Preventive work.** *Today → Scheduled → Monthly AC filter change (Room 224)*. Equipment is already linked, the checklist is up top,
+6. **Preventive work.** *My work → Preventive maintenance → Monthly AC filter change (Room 224)*. Equipment is already linked, the checklist is up top,
    and because Jordan has done this before, the reference is collapsed but one tap away.
 7. **Optional.** Registry → Room 410 → Wall thermostat (a T4 Pro with no guide) → *Find manual*.
 
@@ -93,7 +93,7 @@ src/
   data/hooks.ts          TanStack Query hooks and cache keys (saves refresh every screen that shows the data)
   lib/suggest.ts         Equipment suggestion from the guest's words (keyword match; the tech confirms)
   auth/                  Session, property membership, demo user switcher
-  screens/               NewRequest, Today, WorkOrder, Registry, RoomDetail, AssetDetail
+  screens/               NewRequest, Today ("My work"), Readings, WorkOrder, Registry, RoomDetail, AssetDetail
   components/reference/  Settings note (view + editor), guide list, who's-done-this, similar work, find manual
   components/workorder/  Equipment picker, PM checklist, completion form
 supabase/
@@ -101,6 +101,12 @@ supabase/
   seed.sql               All demo data (edit here)
   functions/find-manual/ Optional manual discovery
 ```
+
+### What's a stand-in vs. the onboarding module
+The request form, **My work** list (To-Dos → Readings → Preventive maintenance → Done today), daily readings, PM checklist,
+and registry grid stand in for screens Lance already has, so the demo runs on its own.
+The proposal is the **link from a job to its equipment** and the reference it unlocks: who's done this, hotel settings,
+the manufacturer guide, similar past work, and first-time vs. repeat.
 
 ### Data model
 
@@ -116,6 +122,7 @@ supabase/
 | `property_model_notes` | **One** shared settings note per (hotel, model) |
 | `model_documents` | Verified manufacturer documents per model, deduplicated by URL |
 | `manufacturer_sources` | Manufacturer-owned domains that manual search and attachment may use |
+| `reading_points`, `readings` | Stand-in for Lance's daily Readings: what to read, and recorded values with who and when |
 
 **Derived, never stored:** a work order's hotel (from its room), asset service history, similar work, and first-time
 status are all computed from completed work orders, so nothing can go stale.

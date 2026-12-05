@@ -367,3 +367,26 @@ export async function attachDocument(args: { modelId: string; title: string; url
     }),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Daily readings (stand-in for Lance's existing Readings routine)
+// ---------------------------------------------------------------------------
+/** Reading points with their two most recent readings (to show "last value" and "done today"). */
+export async function fetchReadingPoints(propertyId: string) {
+  const rows = unwrap(
+    await supabase
+      .from('reading_points')
+      .select('id, name, location, unit, readings(value, recorded_at, recorder:profiles(display_name))')
+      .eq('property_id', propertyId)
+      .order('sort')
+      .order('recorded_at', { referencedTable: 'readings', ascending: false })
+      .limit(2, { referencedTable: 'readings' }),
+  );
+  return rows ?? [];
+}
+export type ReadingPoint = Awaited<ReturnType<typeof fetchReadingPoints>>[number];
+
+/** Records today's values. The database stamps the technician and time. */
+export async function saveReadings(entries: { pointId: string; value: number }[]) {
+  unwrap(await supabase.from('readings').insert(entries.map((e) => ({ point_id: e.pointId, value: e.value }))));
+}
