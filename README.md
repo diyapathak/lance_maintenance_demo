@@ -44,7 +44,7 @@ npm run dev                  # http://localhost:5173
 ### Deploy (Vercel)
 `vercel.json` already sets the Vite build and routes every path to `index.html`, so refreshing deep links works.
 1. Push to GitHub, then go to [vercel.com/new](https://vercel.com/new) and import the repo.
-2. Add environment variables (same values as `.env.local`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_DEMO_PASSWORD`.
+2. Add environment variables (same values as `.env.local`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_DEMO_PASSWORD`, `VITE_GOOGLE_CSE_ID`.
 3. Deploy. Later pushes redeploy automatically.
 
 The database is hosted on Supabase, so the deployed app and your local `npm run dev` share the same data.
@@ -85,7 +85,7 @@ Run `npm run db:reset` before presenting so the history and dates are fresh.
 
 ```
 React screens  ──►  src/data (api.ts + hooks.ts)  ──►  Supabase Auth + Data API  ──►  Postgres (tables, RLS, functions)
-                                       └──────────────►  Edge Function search-resources ──► Google Custom Search + YouTube (optional)
+                                       └──────────────►  Edge Function search-resources ──► YouTube (optional; manuals via Google's search widget)
 ```
 
 ```
@@ -160,22 +160,26 @@ Edit it, then run `npm run db:reset`.
 ---
 
 ## Manual & video search (optional)
-`supabase/functions/search-resources` gives each equipment page (Learn) a Google-style search: **Manuals & PDFs** and
-**Web** results from Google Custom Search, and **Videos** from YouTube. Results on the manufacturer's own domains
-(`manufacturer_sources`) are marked **Official**, and only those can be attached as the verified manual (the database
-re-checks the domain). Anything useful can be **saved for the team** as a signed, unverified link (`team_resources`).
-Only the search text is sent to Google; the key stays on the server. Without a key the panel says so, and the rest of the app works.
+Each equipment page in **Learn** has one search box with two sources:
+- **Manuals & web:** Google's Programmable Search **widget**, limited to the sites in your search engine (manufacturer
+  domains plus manual libraries). Google's Custom Search *JSON API* is closed to new projects (2026), so results are
+  rendered by Google in the page. To keep something, paste its link into **Add a link**: *Attach as manual* works only for
+  the manufacturer's own sites (`manufacturer_sources`, re-checked in the database); *Save for team* keeps any link as a
+  signed, unverified resource (`team_resources`).
+- **Videos:** YouTube Data API via `supabase/functions/search-resources` (key stays server-side), with thumbnails,
+  durations, and *Save for team*.
 
-Setup (free tiers: 100 Custom Search queries/day; YouTube's default quota allows ~100 searches/day):
-1. Google Cloud console: create a project, enable **Custom Search API** and **YouTube Data API v3**, create an **API key**
-   (restrict it to those two APIs).
-2. [programmablesearchengine.google.com](https://programmablesearchengine.google.com): create a search engine for the
-   sites to search (e.g. `resideo.com`, `honeywellhome.com`, `amana-ptac.com`, `manualslib.com`) and copy its **Search engine ID**.
-3. Store both as server secrets, then deploy:
+Setup:
+1. Google Cloud console: create a project, enable **YouTube Data API v3**, create an **API key** restricted to it.
+2. [programmablesearchengine.google.com](https://programmablesearchengine.google.com): create a search engine for the sites
+   to search (e.g. `resideo.com`, `honeywellhome.com`, `amana-ptac.com`, `manualslib.com`) and copy its **Search engine ID**.
+3. Configure and deploy:
 ```bash
-npx supabase secrets set GOOGLE_API_KEY=... GOOGLE_CSE_ID=...
+npx supabase secrets set GOOGLE_API_KEY=...           # server-side, for YouTube
+echo "VITE_GOOGLE_CSE_ID=..." >> .env.local           # public engine ID, for the Google widget (also add it in Vercel)
 npx supabase functions deploy search-resources --use-api
 ```
+The free Google widget may show ads above results. Without either setting, the panel says so and the app keeps working.
 
 ## Tradeoffs
 - **The technician confirms the equipment.** "AC isn't working" fits both the PTAC and the thermostat. A wrong automatic match would show the wrong settings and file history against the wrong unit.

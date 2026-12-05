@@ -353,10 +353,10 @@ export type SearchResult = {
   channel?: string;
 };
 export type SearchResponse =
-  | { status: 'ok'; query: string; pdfs: SearchResult[]; videos: SearchResult[]; web: SearchResult[] }
+  | { status: 'ok'; query: string; videos: SearchResult[] }
   | { status: 'unavailable'; query: string; message: string };
 
-/** Google-style search for manuals, videos, and pages about a model (server-side: Google Custom Search + YouTube). */
+/** YouTube videos about a model (server-side, so the API key stays private). Manuals use Google's widget in the browser. */
 export async function searchResources(args: { modelId: string; query?: string }): Promise<SearchResponse> {
   const { data, error } = await supabase.functions.invoke<SearchResponse>('search-resources', { body: args });
   if (error || !data) throw new Error('Search is unavailable right now.');

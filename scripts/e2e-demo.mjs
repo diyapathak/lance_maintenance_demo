@@ -126,7 +126,7 @@ try {
   await page.getByRole('link', { name: /Wall thermostat/ }).click();
   await page.getByRole('link', { name: 'Search manuals & videos' }).click();
   await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await page.locator('#search').getByText(/isn’t connected|Manuals & PDFs|Search failed/).first().waitFor({ timeout: 60000 });
+  await page.locator('#search').getByText(/Manuals & web/).first().waitFor({ timeout: 60000 });
   ok('resource search responded');
   await shot('search');
 

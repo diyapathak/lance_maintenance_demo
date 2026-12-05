@@ -1,19 +1,14 @@
-// search-resources: Google-style lookup of manuals, videos, and pages for an
-// equipment model.
+// search-resources: YouTube videos for an equipment model.
 //
-//   - Manuals & web pages: Google Custom Search JSON API (free: 100 queries/day).
-//     The Programmable Search Engine (GOOGLE_CSE_ID) decides which sites are
-//     searched, e.g. manufacturer domains plus manual libraries.
-//   - Videos: YouTube Data API v3 search (free default quota).
+// Manuals and web pages are searched in the browser with Google's Programmable
+// Search widget (Google closed its Custom Search JSON API to new projects in
+// 2026), so this function only calls the YouTube Data API v3 (free default quota).
 //
 // Flow
 //   1. Verify the caller is signed in (their JWT is forwarded, so RLS applies).
 //   2. Build the query from the model (or use the tech's edited query).
-//   3. Run the searches. Results on the manufacturer's own domains
-//      (manufacturer_sources) are marked official; only those can later be
-//      attached as the verified manual.
+//   3. Search YouTube; one extra call fetches durations.
 //   4. Without GOOGLE_API_KEY, return 'unavailable' so the app keeps working.
-//      Without GOOGLE_CSE_ID, videos still work.
 //
 // Only the search text is sent to Google. The key never leaves the server.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -58,67 +53,20 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (!model) return json({ error: 'Unknown equipment model' }, 404);
 
-  const { data: source } = await supabase
-    .from('manufacturer_sources')
-    .select('domains')
-    .eq('manufacturer', model.manufacturer)
-    .maybeSingle();
-  const officialDomains: string[] = source?.domains ?? [];
-  const isOfficial = (host: string) => officialDomains.some((d) => host === d || host.endsWith(`.${d}`));
-
   const base = typeof query === 'string' && query.trim() ? query.trim().slice(0, 200) : `${model.manufacturer} ${model.model_number}`;
 
   const key = Deno.env.get('GOOGLE_API_KEY');
-  const cx = Deno.env.get('GOOGLE_CSE_ID');
   if (!key) {
-    return json({ status: 'unavailable', query: base, message: 'Search isn’t connected yet (GOOGLE_API_KEY is not set).' });
+    return json({ status: 'unavailable', query: base, message: 'Video search isn’t connected yet (GOOGLE_API_KEY is not set).' });
   }
 
-  // Each source fails independently, so one quota or config problem doesn't blank the panel.
-  const [pdfs, web, videos] = await Promise.all([
-    cx ? customSearch(key, cx, `${base} manual`, { fileType: 'pdf' }).catch(logEmpty('pdf')) : [],
-    cx ? customSearch(key, cx, `${base} manual`).catch(logEmpty('web')) : [],
-    youtube(key, `${base} how to`).catch(logEmpty('youtube')),
-  ]);
-
-  const tag = (r: Result): Result => ({ ...r, official: r.kind !== 'video' && isOfficial(r.host) });
-  const byOfficial = (a: Result, b: Result) => Number(b.official) - Number(a.official);
-  const pdfUrls = new Set(pdfs.map((r) => r.url));
-
-  return json({
-    status: 'ok',
-    query: base,
-    pdfs: pdfs.map(tag).sort(byOfficial),
-    web: web.filter((r) => !pdfUrls.has(r.url)).map(tag).sort(byOfficial).slice(0, 6),
-    videos,
-  });
+  try {
+    return json({ status: 'ok', query: base, videos: await youtube(key, `${base} how to`) });
+  } catch (e) {
+    console.error('search-resources youtube failed', e);
+    return json({ status: 'unavailable', query: base, message: 'Video search failed. Try again in a moment.' });
+  }
 });
-
-function logEmpty(what: string) {
-  return (e: unknown) => {
-    console.error(`search-resources ${what} failed`, e);
-    return [] as Result[];
-  };
-}
-
-/** Google Custom Search JSON API. PDFs are detected by MIME type or file extension. */
-async function customSearch(key: string, cx: string, q: string, extra: Record<string, string> = {}): Promise<Result[]> {
-  const url = `https://www.googleapis.com/customsearch/v1?${new URLSearchParams({ key, cx, q, num: '8', safe: 'active', ...extra })}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Custom Search ${res.status}: ${await res.text()}`);
-  const body = await res.json();
-  type Item = { title: string; link: string; snippet?: string; displayLink?: string; mime?: string };
-  return ((body.items ?? []) as Item[])
-    .filter((i) => i.link?.startsWith('https://'))
-    .map((i) => ({
-      kind: i.mime === 'application/pdf' || /\.pdf($|\?)/i.test(i.link) ? 'pdf' : 'web',
-      title: clean(i.title),
-      url: i.link,
-      snippet: clean(i.snippet ?? ''),
-      host: (i.displayLink ?? hostOf(i.link)).replace(/^www\./, ''),
-      official: false,
-    }));
-}
 
 /** YouTube search (100 units) plus one videos.list call (1 unit) for durations. */
 async function youtube(key: string, q: string): Promise<Result[]> {
