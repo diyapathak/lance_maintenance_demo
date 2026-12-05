@@ -415,3 +415,12 @@ a { color: inherit; }
 }
 .urgent-toggle.is-on { background: var(--danger); color: #fff; }
 .urgent-toggle:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }
+.urgency-choice { display: flex; gap: 8px; }
+.urgency-choice > button { flex: 1; justify-content: center; }
+.standard-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); font-weight: 600;
+}
+.standard-toggle.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.standard-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

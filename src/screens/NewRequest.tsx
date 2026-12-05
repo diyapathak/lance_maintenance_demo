@@ -19,6 +19,9 @@ export function NewRequest() {
   const [roomInput, setRoomInput] = useState(params.get('room') ?? '');
   const [requestText, setRequestText] = useState('');
   const [urgency, setUrgency] = useState<Urgency>('standard');
+  // Start with one "Mark as urgent" button; after the first tap show Standard
+  // next to it, so switching back is an obvious choice rather than an un-tap.
+  const [showUrgencyChoice, setShowUrgencyChoice] = useState(false);
 
   const query = roomInput.trim();
   const selectedRoom = rooms.data?.find((r) => r.number === query);
@@ -40,6 +43,7 @@ export function NewRequest() {
     setRoomInput('');
     setRequestText('');
     setUrgency('standard');
+    setShowUrgencyChoice(false);
   }
 
   if (rooms.isPending) return <Loading />;
@@ -121,16 +125,42 @@ export function NewRequest() {
           />
         </div>
 
-        {/* One tap to flag; standard is the default so most requests need no extra step. */}
-        <button
-          type="button"
-          className={`urgent-toggle${urgency === 'urgent' ? ' is-on' : ''}`}
-          aria-pressed={urgency === 'urgent'}
-          onClick={() => setUrgency((u) => (u === 'urgent' ? 'standard' : 'urgent'))}
-        >
-          <AlertIcon size={18} />
-          {urgency === 'urgent' ? 'Urgent ✓' : 'Mark as urgent'}
-        </button>
+        {/* Standard is the default, so most requests need no extra step. */}
+        {showUrgencyChoice ? (
+          <div className="urgency-choice" role="radiogroup" aria-label="Urgency">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={urgency === 'standard'}
+              className={`standard-toggle${urgency === 'standard' ? ' is-on' : ''}`}
+              onClick={() => setUrgency('standard')}
+            >
+              {urgency === 'standard' ? 'Standard ✓' : 'Standard'}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={urgency === 'urgent'}
+              className={`urgent-toggle${urgency === 'urgent' ? ' is-on' : ''}`}
+              onClick={() => setUrgency('urgent')}
+            >
+              <AlertIcon size={18} />
+              {urgency === 'urgent' ? 'Urgent ✓' : 'Urgent'}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="urgent-toggle"
+            onClick={() => {
+              setUrgency('urgent');
+              setShowUrgencyChoice(true);
+            }}
+          >
+            <AlertIcon size={18} />
+            Mark as urgent
+          </button>
+        )}
 
         {create.isError && (
           <p className="error-text" role="alert">
