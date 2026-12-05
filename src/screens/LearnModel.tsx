@@ -7,7 +7,8 @@ import { PageHeader, SectionHeading } from '../components/Page';
 import { SettingsNoteView } from '../components/reference/SettingsNote';
 import { NoteEditor } from '../components/reference/NoteEditor';
 import { GuideList } from '../components/reference/GuideList';
-import { FindManual } from '../components/reference/FindManual';
+import { ResourceSearch } from '../components/reference/ResourceSearch';
+import { TeamResources } from '../components/reference/TeamResources';
 import { TeamNotes } from '../components/reference/TeamNotes';
 import { groupByModel, peopleForModel } from '../lib/equipment';
 import { shortDate, timeAgo } from '../lib/format';
@@ -77,13 +78,18 @@ export function LearnModel() {
             <TeamNotes modelId={model.id} />
           </div>
 
-          <div className="card stack">
-            <h2 className="card__title">Manufacturer guide</h2>
+          <div className="card stack" id="search">
+            <h2 className="card__title">Manuals & videos</h2>
+            <h3 className="group__label">Verified manual</h3>
             {documents.isPending ? <Loading /> : documents.isError ? (
               <ErrorState error={documents.error} onRetry={() => documents.refetch()} />
             ) : (
-              <GuideList documents={documents.data} emptyAction={isMaintenance && <FindManual model={model} />} />
+              <GuideList documents={documents.data} />
             )}
+            <h3 className="group__label">Saved by the team</h3>
+            <TeamResources modelId={model.id} />
+            <h3 className="group__label">Search</h3>
+            <ResourceSearch model={model} />
           </div>
         </div>
 

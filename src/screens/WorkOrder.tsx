@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useMember } from '../auth/SessionProvider';
-import { useDocuments, useIsFirstTime, useNote, useRoomWork, useSimilarWork, useWorkOrder } from '../data/hooks';
+import { useDocuments, useIsFirstTime, useLinkWorkOrder, useNote, useRoomWork, useSimilarWork, useTaskTypes, useWorkOrder } from '../data/hooks';
 import type { WorkOrderDetail } from '../data/api';
 import { Empty, ErrorState, Loading } from '../components/States';
 import { StatusPill } from '../components/StatusPill';
@@ -13,6 +13,7 @@ import { SettingsNoteView, settingsPreview } from '../components/reference/Setti
 import { GuideList } from '../components/reference/GuideList';
 import { SimilarWorkList, WhoHasDoneThis } from '../components/reference/SimilarWork';
 import { TeamNotes } from '../components/reference/TeamNotes';
+import { TeamResources } from '../components/reference/TeamResources';
 import { SparkleIcon } from '../components/Icons';
 import { dueLabel, timeAgo } from '../lib/format';
 
@@ -39,7 +40,8 @@ export function WorkOrder() {
   const wo = query.data;
   const isMaintenance = member.role === 'maintenance';
   const isCompleted = wo.status === 'completed';
-  const isLinked = !!(wo.asset && wo.task_type);
+  // Linked once a task type is confirmed; equipment is optional ("No equipment" jobs).
+  const isLinked = !!wo.task_type;
   const showPicker = isMaintenance && !isCompleted && (!isLinked || changingEquipment);
 
   const checklist = wo.task_type?.checklist ?? [];
@@ -82,7 +84,7 @@ export function WorkOrder() {
             <h2 className="wo-learn__title">
               <SparkleIcon size={16} /> Learn this equipment
             </h2>
-            <Reference wo={wo} />
+            {wo.asset ? <Reference wo={wo} /> : <TaskReference wo={wo} />}
           </aside>
         )}
 
@@ -136,6 +138,7 @@ function CompletedCard({ wo }: { wo: WorkOrderDetail }) {
 
 function LinkedEquipment({ wo, onChange }: { wo: WorkOrderDetail; onChange?: () => void }) {
   const model = wo.asset?.model;
+  if (!wo.asset) return <NoEquipment wo={wo} onChange={onChange} />;
   return (
     <div className="card linked">
       <div>
@@ -150,6 +153,44 @@ function LinkedEquipment({ wo, onChange }: { wo: WorkOrderDetail; onChange?: () 
       {onChange && (
         <button className="btn btn--secondary btn--sm" onClick={onChange}>
           Change
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A job with no equipment: show the task type, switchable in place among
+ * non-equipment types, plus a way back to picking equipment.
+ */
+function NoEquipment({ wo, onChange }: { wo: WorkOrderDetail; onChange?: () => void }) {
+  const taskTypes = useTaskTypes();
+  const link = useLinkWorkOrder();
+  const general = (taskTypes.data ?? []).filter((t) => !t.equipment_type);
+  return (
+    <div className="card linked">
+      <div className="stack-sm">
+        <p className="muted small">No equipment</p>
+        {onChange ? (
+          <select
+            className="input input--inline"
+            value={wo.task_type?.id ?? ''}
+            disabled={link.isPending}
+            aria-label="Task type"
+            onChange={(e) => link.mutate({ workOrderId: wo.id, assetId: null, taskTypeId: e.target.value })}
+          >
+            {general.map((t) => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        ) : (
+          <p className="linked__title">{wo.task_type?.name}</p>
+        )}
+        {link.isError && <p className="error-text small">{link.error.message}</p>}
+      </div>
+      {onChange && (
+        <button className="btn btn--secondary btn--sm" onClick={onChange}>
+          Pick equipment
         </button>
       )}
     </div>
@@ -243,9 +284,13 @@ function Reference({ wo }: { wo: WorkOrderDetail }) {
         ) : (
           <GuideList
             documents={documents.data}
-            emptyAction={isMaintenance && <Link to={`${assetHref}#guide`} className="text-link">Find a manual</Link>}
+            emptyAction={<Link to={`/learn/${model.id}#search`} className="text-link">Search manuals & videos</Link>}
           />
         )}
+      </Section>
+
+      <Section title="Videos & links" open={expanded}>
+        <TeamResources modelId={model.id} empty="Nothing saved yet. Search from the equipment page." />
       </Section>
 
       <Section
@@ -263,6 +308,27 @@ function Reference({ wo }: { wo: WorkOrderDetail }) {
       <Link to={`/learn/${model.id}`} className="text-link small">
         Everything about the {model.display_name} →
       </Link>
+    </div>
+  );
+}
+
+/**
+ * Learning panel for a job with no equipment: the same "who's done this" and
+ * similar-work ranking, matched by task type at this hotel.
+ */
+function TaskReference({ wo }: { wo: WorkOrderDetail }) {
+  const member = useMember();
+  const similar = useSimilarWork(wo.id, true);
+  if (similar.isPending) return <Loading />;
+  if (similar.isError) return <ErrorState error={similar.error} onRetry={() => similar.refetch()} />;
+  return (
+    <div className="stack">
+      <Section title="Who’s done this" open>
+        <WhoHasDoneThis rows={similar.data} currentUserId={member.userId} />
+      </Section>
+      <Section title={`Past ${wo.task_type?.name.toLowerCase()} jobs`} open={similar.data.length > 0}>
+        <SimilarWorkList rows={similar.data} />
+      </Section>
     </div>
   );
 }

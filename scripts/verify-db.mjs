@@ -152,6 +152,17 @@ const { data: history } = await jordan.c.from('work_orders').select('id')
   .eq('asset_id', thermostat225.id).eq('status', 'completed');
 check('Asset history for the 225 thermostat includes the new completion', history.some((h) => h.id === orderId));
 
+// --- Jobs with no equipment --------------------------------------------------
+const { data: towel } = await jordan.c.from('work_orders').select('id').eq('request_text', 'Towel bar in the bathroom is loose').single();
+const { error: towelEarly } = await jordan.c.rpc('complete_work_order', { p_work_order_id: towel.id });
+check('No-equipment job still needs a task type before completing', !!towelEarly);
+const { data: towelLinked, error: towelLinkErr } = await jordan.c.rpc('link_work_order', {
+  p_work_order_id: towel.id, p_task_type_id: tt('General repair'),
+});
+check('"No equipment" links with only a task type', !towelLinkErr && towelLinked.asset_id === null, towelLinkErr?.message);
+const { data: towelDone, error: towelDoneErr } = await jordan.c.rpc('complete_work_order', { p_work_order_id: towel.id });
+check('No-equipment job can be completed', !towelDoneErr && towelDone.status === 'completed', towelDoneErr?.message);
+
 // --- Repeat work ------------------------------------------------------------
 const { data: pm } = await jordan.c.from('work_orders').select('id').eq('source', 'scheduled').eq('status', 'open').single();
 const { data: pmFirst } = await jordan.c.rpc('is_first_time', { p_work_order_id: pm.id });

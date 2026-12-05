@@ -74,7 +74,8 @@ Password for all: `lance-demo-2026` (set by `VITE_DEMO_PASSWORD`).
 5. **Close the loop.** Add an optional write-up, then *Complete job*. Open the thermostat in the Registry: the job is in its service history.
 6. **Preventive work.** *Facilities → PM → Monthly AC filter change (Room 224)*. Equipment is already linked, the checklist is up top,
    and because Jordan has done this before, the reference is collapsed but one tap away.
-7. **Optional.** Registry → Room 410 → Wall thermostat (a T4 Pro with no guide) → *Find manual*.
+7. **No equipment.** Open *"Towel bar in the bathroom is loose"* (Room 226), tap **No equipment**, then complete. One tap, no equipment check.
+8. **Optional.** Learn → T4 Pro thermostat (no manual yet) → search → attach an official PDF or save a video for the team.
 
 Run `npm run db:reset` before presenting so the history and dates are fresh.
 
@@ -84,7 +85,7 @@ Run `npm run db:reset` before presenting so the history and dates are fresh.
 
 ```
 React screens  ──►  src/data (api.ts + hooks.ts)  ──►  Supabase Auth + Data API  ──►  Postgres (tables, RLS, functions)
-                                       └──────────────►  Edge Function find-manual  ──►  manufacturer sites (optional)
+                                       └──────────────►  Edge Function search-resources ──► Google Custom Search + YouTube (optional)
 ```
 
 ```
@@ -97,12 +98,12 @@ src/
                          Facilities → Asset Registry, PM, Readings); a slide-out menu on phones
   screens/               Home, Learn, LearnModel, Todos, PM, Readings, NewRequest, WorkOrder, Registry, RoomDetail, AssetDetail
   lib/equipment.ts       Groups units into equipment types; who has worked on each (from completed jobs)
-  components/reference/  Settings note (view + editor), guide list, who's-done-this, similar work, find manual
+  components/reference/  Settings note (view + editor), team notes, manual & video search, saved resources, who's-done-this, similar work
   components/workorder/  Equipment picker, PM checklist, completion form
 supabase/
   migrations/            Schema, access rules, and database functions
   seed.sql               All demo data (edit here)
-  functions/find-manual/ Optional manual discovery
+  functions/search-resources/  Optional manual & video search
 ```
 
 ### What's a stand-in vs. the onboarding module
@@ -128,7 +129,8 @@ Day-to-day lists only carry a small ✦ on jobs new to you.
 | `work_orders` | One row follows a job from request to completion: room, optional asset, guest's words, task type, status, completion |
 | `property_model_notes` | **One** shared settings note per (hotel, model) |
 | `model_documents` | Verified manufacturer documents per model, deduplicated by URL |
-| `manufacturer_sources` | Manufacturer-owned domains that manual search and attachment may use |
+| `manufacturer_sources` | Manufacturer-owned domains: search results there are "Official", and only those can be attached as the manual |
+| `team_resources` | Videos and links saved for the team per (hotel, model). Signed and unverified; savers remove their own |
 | `team_notes` | Signed tips per (hotel, model). Shared with the team, separate from the official settings note; authors delete their own |
 | `reading_points`, `readings` | Stand-in for Lance's daily Readings: what to read, and recorded values with who and when |
 
@@ -157,17 +159,23 @@ Edit it, then run `npm run db:reset`.
 
 ---
 
-## Live manual discovery (optional)
-`supabase/functions/find-manual` searches **only** manufacturer-owned domains (`manufacturer_sources`), sending just the
-manufacturer and model number. It returns candidates with evidence of model coverage. The tech must confirm before
-*Attach guide*, and the database re-checks the domain. Without a key it returns the manufacturer's support page and the rest of the app works normally.
+## Manual & video search (optional)
+`supabase/functions/search-resources` gives each equipment page (Learn) a Google-style search: **Manuals & PDFs** and
+**Web** results from Google Custom Search, and **Videos** from YouTube. Results on the manufacturer's own domains
+(`manufacturer_sources`) are marked **Official**, and only those can be attached as the verified manual (the database
+re-checks the domain). Anything useful can be **saved for the team** as a signed, unverified link (`team_resources`).
+Only the search text is sent to Google; the key stays on the server. Without a key the panel says so, and the rest of the app works.
 
+Setup (free tiers: 100 Custom Search queries/day; YouTube's default quota allows ~100 searches/day):
+1. Google Cloud console: create a project, enable **Custom Search API** and **YouTube Data API v3**, create an **API key**
+   (restrict it to those two APIs).
+2. [programmablesearchengine.google.com](https://programmablesearchengine.google.com): create a search engine for the
+   sites to search (e.g. `resideo.com`, `honeywellhome.com`, `amana-ptac.com`, `manualslib.com`) and copy its **Search engine ID**.
+3. Store both as server secrets, then deploy:
 ```bash
-npx supabase secrets set OPENAI_API_KEY=sk-...        # optional: OPENAI_MODEL (default gpt-5-mini)
-npx supabase functions deploy find-manual --use-api
+npx supabase secrets set GOOGLE_API_KEY=... GOOGLE_CSE_ID=...
+npx supabase functions deploy search-resources --use-api
 ```
-
----
 
 ## Tradeoffs
 - **The technician confirms the equipment.** "AC isn't working" fits both the PTAC and the thermostat. A wrong automatic match would show the wrong settings and file history against the wrong unit.

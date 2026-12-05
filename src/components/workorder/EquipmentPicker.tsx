@@ -5,7 +5,8 @@ import { rankTaskTypes, suggestAssets } from '../../lib/suggest';
 
 /**
  * Step 1 of a work order for maintenance: pick the equipment in this room and
- * confirm the task type. Suggestions come from the guest's words, but the
+ * confirm the task type, or tap "No equipment" when none is involved (one tap,
+ * defaults to General repair; the task type can be changed afterwards). Suggestions come from the guest's words, but the
  * technician always confirms. A wrong automatic match would show the wrong
  * settings and file history against the wrong unit.
  */
@@ -47,9 +48,25 @@ export function EquipmentPicker({
     link.mutate({ workOrderId: workOrder.id, assetId, taskTypeId }, { onSuccess: () => onCancel?.() });
   }
 
+  const generalRepair = (taskTypes.data ?? []).find((t) => t.name === 'General repair') ?? (taskTypes.data ?? []).find((t) => !t.equipment_type);
+  function skipEquipment() {
+    if (!generalRepair) return;
+    link.mutate({ workOrderId: workOrder.id, assetId: null, taskTypeId: generalRepair.id }, { onSuccess: () => onCancel?.() });
+  }
+
   return (
     <div className="card stack">
-      <h2 className="card__title">Which equipment?</h2>
+      <div className="card__head">
+        <h2 className="card__title">Which equipment?</h2>
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          onClick={skipEquipment}
+          disabled={!generalRepair || link.isPending}
+        >
+          No equipment
+        </button>
+      </div>
 
       {suggested.length > 0 && (
         <AssetChoices label="Suggested from the request" assets={suggested} selectedId={assetId} onPick={chooseAsset} />

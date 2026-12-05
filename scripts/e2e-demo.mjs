@@ -124,10 +124,19 @@ try {
   await shot('registry');
   await page.goto(`${BASE}/registry/rooms/410`);
   await page.getByRole('link', { name: /Wall thermostat/ }).click();
-  await page.getByRole('button', { name: /Find manual for TH4110U2005/ }).click();
-  await page.locator('#guide').getByText(/Live search|No guide confirmed|Attach guide|Search failed/).first().waitFor({ timeout: 60000 });
-  ok('find manual returned a result: ' + (await page.locator('#guide').innerText()).replace(/\s+/g, ' ').slice(0, 160));
-  await shot('find-manual');
+  await page.getByRole('link', { name: 'Search manuals & videos' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.locator('#search').getByText(/isn’t connected|Manuals & PDFs|Search failed/).first().waitFor({ timeout: 60000 });
+  ok('resource search responded');
+  await shot('search');
+
+  // 9b. A job with no equipment: one tap, then complete
+  await page.goto(`${BASE}/todos`);
+  await page.getByText('Towel bar in the bathroom is loose').click();
+  await page.getByRole('button', { name: 'No equipment' }).click();
+  await page.getByLabel('Task type').waitFor(); ok('No equipment: one tap to General repair');
+  await page.getByRole('button', { name: 'Complete job' }).click();
+  await expectText('Completed by Jordan Lee', 'no-equipment job completed');
 
   // 10. Front desk view is read-only
   await switchTo('maya@example.com');

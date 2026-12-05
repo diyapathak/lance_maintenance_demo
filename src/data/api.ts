@@ -230,13 +230,16 @@ export async function createWorkOrder(input: NewWorkOrder) {
   return row;
 }
 
-/** Maintenance links equipment from the order's room and confirms the task type. */
-export async function linkWorkOrder(args: { workOrderId: string; assetId: string; taskTypeId: string }) {
+/**
+ * Maintenance links equipment from the order's room and confirms the task type.
+ * `assetId: null` means the job involves no equipment (e.g. a loose towel bar).
+ */
+export async function linkWorkOrder(args: { workOrderId: string; assetId: string | null; taskTypeId: string }) {
   return unwrap(
     await supabase.rpc('link_work_order', {
       p_work_order_id: args.workOrderId,
-      p_asset_id: args.assetId,
       p_task_type_id: args.taskTypeId,
+      ...(args.assetId ? { p_asset_id: args.assetId } : {}),
     }),
   );
 }
@@ -337,16 +340,26 @@ export async function fetchDocuments(modelId: string) {
 }
 export type ModelDocument = Awaited<ReturnType<typeof fetchDocuments>>[number];
 
-/** Response from the find-manual Edge Function (supabase/functions/find-manual). */
-export type ManualCandidate = { title: string; url: string; evidence: string; modelConfirmed: boolean };
-export type ManualSearchResult =
-  | { status: 'ok'; candidates: ManualCandidate[]; supportUrl: string }
-  | { status: 'unavailable' | 'unsupported'; message: string; supportUrl?: string };
+/** One result from the search-resources Edge Function (supabase/functions/search-resources). */
+export type SearchResult = {
+  kind: 'pdf' | 'video' | 'web';
+  title: string;
+  url: string;
+  snippet: string;
+  host: string;
+  official: boolean;
+  thumbnail?: string;
+  duration?: string;
+  channel?: string;
+};
+export type SearchResponse =
+  | { status: 'ok'; query: string; pdfs: SearchResult[]; videos: SearchResult[]; web: SearchResult[] }
+  | { status: 'unavailable'; query: string; message: string };
 
-/** Server-side search of manufacturer-owned sites. Never attaches anything by itself. */
-export async function findManual(modelId: string): Promise<ManualSearchResult> {
-  const { data, error } = await supabase.functions.invoke<ManualSearchResult>('find-manual', { body: { modelId } });
-  if (error || !data) throw new Error('Manual search is unavailable right now.');
+/** Google-style search for manuals, videos, and pages about a model (server-side: Google Custom Search + YouTube). */
+export async function searchResources(args: { modelId: string; query?: string }): Promise<SearchResponse> {
+  const { data, error } = await supabase.functions.invoke<SearchResponse>('search-resources', { body: args });
+  if (error || !data) throw new Error('Search is unavailable right now.');
   return data;
 }
 
@@ -446,4 +459,42 @@ export async function addTeamNote(args: { propertyId: string; modelId: string; b
 /** Authors can delete only their own notes (enforced by RLS). */
 export async function deleteTeamNote(id: string) {
   unwrap(await supabase.from('team_notes').delete().eq('id', id));
+}
+
+// ---------------------------------------------------------------------------
+// Saved team resources (videos and links; shared, signed, unverified)
+// ---------------------------------------------------------------------------
+export async function fetchTeamResources(propertyId: string, modelId: string) {
+  const rows = unwrap(
+    await supabase
+      .from('team_resources')
+      .select('id, kind, title, url, thumbnail_url, source, created_at, saved_by, saver:profiles(display_name)')
+      .eq('property_id', propertyId)
+      .eq('model_id', modelId)
+      .order('created_at', { ascending: false }),
+  );
+  return rows ?? [];
+}
+export type TeamResource = Awaited<ReturnType<typeof fetchTeamResources>>[number];
+
+export async function saveTeamResource(args: { propertyId: string; modelId: string; result: SearchResult }) {
+  const { result } = args;
+  unwrap(
+    await supabase.from('team_resources').upsert(
+      {
+        property_id: args.propertyId,
+        model_id: args.modelId,
+        kind: result.kind,
+        title: result.title.slice(0, 300),
+        url: result.url,
+        thumbnail_url: result.thumbnail?.startsWith('https://') ? result.thumbnail : null,
+        source: result.channel ?? result.host,
+      },
+      { onConflict: 'property_id,model_id,url', ignoreDuplicates: true },
+    ),
+  );
+}
+
+export async function deleteTeamResource(id: string) {
+  unwrap(await supabase.from('team_resources').delete().eq('id', id));
 }

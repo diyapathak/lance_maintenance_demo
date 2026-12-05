@@ -6,7 +6,6 @@ import { Empty, ErrorState, Loading } from '../components/States';
 import { SettingsNoteView } from '../components/reference/SettingsNote';
 import { NoteEditor } from '../components/reference/NoteEditor';
 import { GuideList } from '../components/reference/GuideList';
-import { FindManual } from '../components/reference/FindManual';
 import { WorkOrderList } from '../components/WorkOrderList';
 
 /**
@@ -79,7 +78,10 @@ export function AssetDetail() {
         {documents.isPending ? <Loading /> : documents.isError ? (
           <ErrorState error={documents.error} onRetry={() => documents.refetch()} />
         ) : (
-          <GuideList documents={documents.data} emptyAction={isMaintenance && <FindManual model={model} />} />
+          <GuideList
+            documents={documents.data}
+            emptyAction={<Link to={`/learn/${model.id}#search`} className="text-link">Search manuals & videos</Link>}
+          />
         )}
       </div>
 

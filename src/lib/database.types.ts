@@ -478,6 +478,68 @@ export type Database = {
           },
         ]
       }
+      team_resources: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          model_id: string
+          property_id: string
+          saved_by: string
+          source: string | null
+          thumbnail_url: string | null
+          title: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          model_id: string
+          property_id: string
+          saved_by?: string
+          source?: string | null
+          thumbnail_url?: string | null
+          title: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          model_id?: string
+          property_id?: string
+          saved_by?: string
+          source?: string | null
+          thumbnail_url?: string | null
+          title?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_resources_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_models"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_resources_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_resources_saved_by_fkey"
+            columns: ["saved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_orders: {
         Row: {
           asset_id: string | null
@@ -638,7 +700,7 @@ export type Database = {
       }
       link_work_order: {
         Args: {
-          p_asset_id: string
+          p_asset_id?: string
           p_task_type_id: string
           p_work_order_id: string
         }

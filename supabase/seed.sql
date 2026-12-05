@@ -118,7 +118,12 @@ insert into public.task_types (name, equipment_type, checklist) values
      'Reinstall filters and cover, power on, and confirm airflow'
   ]),
   ('Appliance repair',           'refrigerator', '{}'),
-  ('TV / technology issue',      'television',   '{}');
+  ('TV / technology issue',      'television',   '{}'),
+  -- Work with no equipment record
+  ('General repair',             null,           '{}'),
+  ('Plumbing fixture',           null,           '{}'),
+  ('Paint / drywall',            null,           '{}'),
+  ('Furniture / fixtures',       null,           '{}');
 
 -- ---------------------------------------------------------------------------
 -- Shared knowledge
@@ -216,6 +221,12 @@ from public.rooms r
 join public.assets a on a.room_id = r.id and a.label = 'PTAC'
 join public.task_types t on t.name = 'AC filter change'
 where r.property_id = '10000000-0000-0000-0000-000000000001' and r.number = '224';
+
+-- A request with no equipment involved (uses the "No equipment" path).
+insert into public.work_orders (room_id, request_text, source, status, created_by, created_at)
+select r.id, 'Towel bar in the bathroom is loose', 'front_desk', 'open', '00000000-0000-0000-0000-0000000000a1', now() - interval '25 minutes'
+from public.rooms r
+where r.property_id = '10000000-0000-0000-0000-000000000001' and r.number = '226';
 
 insert into public.work_orders (room_id, request_text, source, status, created_by, created_at)
 select r.id, 'TV remote is not working', 'front_desk', 'open', '00000000-0000-0000-0000-0000000000a1', now() - interval '40 minutes'

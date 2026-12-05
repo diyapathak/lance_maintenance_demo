@@ -21,6 +21,7 @@ export const keys = {
   readings: (propertyId: string) => ['readings', propertyId] as const,
   equipment: (propertyId: string) => ['equipment', propertyId] as const,
   teamNotes: (propertyId: string, modelId: string) => ['teamNotes', propertyId, modelId] as const,
+  teamResources: (propertyId: string, modelId: string) => ['teamResources', propertyId, modelId] as const,
 
   workOrders: () => ['workOrders'] as const,
   queue: (propertyId: string) => ['workOrders', 'queue', propertyId] as const,
@@ -171,8 +172,8 @@ export function useSaveNote() {
   });
 }
 
-export function useFindManual() {
-  return useMutation({ mutationFn: api.findManual });
+export function useSearchResources() {
+  return useMutation({ mutationFn: api.searchResources });
 }
 
 export function useAttachDocument() {
@@ -246,5 +247,29 @@ export function useDeleteTeamNote(propertyId: string, modelId: string) {
   return useMutation({
     mutationFn: api.deleteTeamNote,
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.teamNotes(propertyId, modelId) }),
+  });
+}
+
+export function useTeamResources(propertyId: string, modelId: string | undefined) {
+  return useQuery({
+    queryKey: keys.teamResources(propertyId, modelId ?? ''),
+    queryFn: () => api.fetchTeamResources(propertyId, modelId!),
+    enabled: !!modelId,
+  });
+}
+
+export function useSaveTeamResource() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.saveTeamResource,
+    onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: keys.teamResources(v.propertyId, v.modelId) }),
+  });
+}
+
+export function useDeleteTeamResource(propertyId: string, modelId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.deleteTeamResource,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.teamResources(propertyId, modelId) }),
   });
 }
