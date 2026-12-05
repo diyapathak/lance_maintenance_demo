@@ -63,9 +63,7 @@ export function WorkOrder() {
           <Reference wo={wo} />
           {isMaintenance && !isCompleted && <CompleteForm workOrderId={wo.id} />}
         </>
-      ) : (
-        <p className="muted">Maintenance will identify the equipment when they pick this up.</p>
-      )}
+      ) : null}
     </section>
   );
 }
