@@ -1,0 +1,189 @@
+// TanStack Query wrappers around ./api.ts.
+//
+// Cache keys are grouped so a save refreshes everything that shows that data:
+//   - every work-order read starts with ['workOrders'], so linking or completing
+//     a job refreshes the queue, room timelines, asset history, similar work and
+//     first-time status in one invalidation;
+//   - the shared note is keyed by (property, model), so an edit made in the
+//     registry appears on every open work order for that model.
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as api from './api';
+
+export const keys = {
+  membership: (userId: string) => ['membership', userId] as const,
+  rooms: (propertyId: string) => ['rooms', propertyId] as const,
+  room: (propertyId: string, number: string) => ['room', propertyId, number] as const,
+  asset: (assetId: string) => ['asset', assetId] as const,
+  modelAssetCount: (propertyId: string, modelId: string) => ['modelAssetCount', propertyId, modelId] as const,
+  taskTypes: () => ['taskTypes'] as const,
+  note: (propertyId: string, modelId: string) => ['note', propertyId, modelId] as const,
+  documents: (modelId: string) => ['documents', modelId] as const,
+
+  workOrders: () => ['workOrders'] as const,
+  queue: (propertyId: string) => ['workOrders', 'queue', propertyId] as const,
+  workOrder: (id: string) => ['workOrders', 'detail', id] as const,
+  roomWork: (roomId: string) => ['workOrders', 'room', roomId] as const,
+  assetHistory: (assetId: string) => ['workOrders', 'assetHistory', assetId] as const,
+  firstTime: (id: string) => ['workOrders', 'firstTime', id] as const,
+  similar: (id: string) => ['workOrders', 'similar', id] as const,
+};
+
+// ---------------------------------------------------------------------------
+// Session
+// ---------------------------------------------------------------------------
+export function useMembership(userId: string | undefined) {
+  return useQuery({
+    queryKey: keys.membership(userId ?? ''),
+    queryFn: () => api.fetchMembership(userId!),
+    enabled: !!userId,
+    staleTime: Infinity,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Rooms, equipment, task types
+// ---------------------------------------------------------------------------
+export function useRooms(propertyId: string) {
+  return useQuery({ queryKey: keys.rooms(propertyId), queryFn: () => api.fetchRooms(propertyId) });
+}
+
+export function useRoom(propertyId: string, number: string) {
+  return useQuery({
+    queryKey: keys.room(propertyId, number),
+    queryFn: () => api.fetchRoomByNumber(propertyId, number),
+  });
+}
+
+export function useAsset(assetId: string) {
+  return useQuery({ queryKey: keys.asset(assetId), queryFn: () => api.fetchAsset(assetId) });
+}
+
+export function useModelAssetCount(propertyId: string, modelId: string | undefined) {
+  return useQuery({
+    queryKey: keys.modelAssetCount(propertyId, modelId ?? ''),
+    queryFn: () => api.fetchModelAssetCount(propertyId, modelId!),
+    enabled: !!modelId,
+  });
+}
+
+export function useTaskTypes() {
+  return useQuery({ queryKey: keys.taskTypes(), queryFn: api.fetchTaskTypes, staleTime: Infinity });
+}
+
+// ---------------------------------------------------------------------------
+// Work orders
+// ---------------------------------------------------------------------------
+export function useQueue(propertyId: string) {
+  return useQuery({
+    queryKey: keys.queue(propertyId),
+    queryFn: () => api.fetchQueue(propertyId),
+    refetchInterval: 30_000, // new front desk requests appear without a manual refresh
+  });
+}
+
+/** Under the workOrders prefix, so completing a job refreshes it. */
+export function useMyCompletedTaskTypes(propertyId: string, userId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.workOrders(), 'myTaskTypes', propertyId, userId],
+    queryFn: () => api.fetchMyCompletedTaskTypes(propertyId, userId),
+    enabled,
+  });
+}
+
+export function useWorkOrder(id: string) {
+  return useQuery({ queryKey: keys.workOrder(id), queryFn: () => api.fetchWorkOrder(id) });
+}
+
+export function useRoomWork(roomId: string | undefined) {
+  return useQuery({
+    queryKey: keys.roomWork(roomId ?? ''),
+    queryFn: () => api.fetchRoomWork(roomId!),
+    enabled: !!roomId,
+  });
+}
+
+export function useAssetHistory(assetId: string) {
+  return useQuery({ queryKey: keys.assetHistory(assetId), queryFn: () => api.fetchAssetHistory(assetId) });
+}
+
+/** Only meaningful once the order has a task type, so callers pass `enabled`. */
+export function useIsFirstTime(workOrderId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.firstTime(workOrderId),
+    queryFn: () => api.fetchIsFirstTime(workOrderId),
+    enabled,
+  });
+}
+
+export function useSimilarWork(workOrderId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.similar(workOrderId),
+    queryFn: () => api.fetchSimilarWork(workOrderId),
+    enabled,
+  });
+}
+
+export function useCreateWorkOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.createWorkOrder,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.workOrders() }),
+  });
+}
+
+export function useLinkWorkOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.linkWorkOrder,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.workOrders() }),
+  });
+}
+
+export function useCompleteWorkOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.completeWorkOrder,
+    // Refetch rather than trusting local state, so the UI always shows the saved
+    // completion (which may be an earlier one if this was a retry).
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workOrders() }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Shared reference
+// ---------------------------------------------------------------------------
+export function useNote(propertyId: string, modelId: string | undefined) {
+  return useQuery({
+    queryKey: keys.note(propertyId, modelId ?? ''),
+    queryFn: () => api.fetchNote(propertyId, modelId!),
+    enabled: !!modelId,
+  });
+}
+
+export function useSaveNote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.saveNote,
+    onSuccess: (_data, vars) => qc.invalidateQueries({ queryKey: keys.note(vars.propertyId, vars.modelId) }),
+  });
+}
+
+export function useFindManual() {
+  return useMutation({ mutationFn: api.findManual });
+}
+
+export function useAttachDocument() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.attachDocument,
+    onSuccess: (_data, vars) => qc.invalidateQueries({ queryKey: keys.documents(vars.modelId) }),
+  });
+}
+
+export function useDocuments(modelId: string | undefined) {
+  return useQuery({
+    queryKey: keys.documents(modelId ?? ''),
+    queryFn: () => api.fetchDocuments(modelId!),
+    enabled: !!modelId,
+  });
+}

@@ -1,0 +1,39 @@
+{
+  "name": "lance-maintenance-demo",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "db:link": "supabase link",
+    "db:push": "supabase db push --linked --include-seed",
+    "db:reset": "supabase db reset --linked",
+    "db:verify": "node scripts/verify-db.mjs",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "db:types": "supabase gen types typescript --linked > src/lib/database.types.ts",
+    "test:e2e": "node scripts/e2e-demo.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "playwright": "^1.65.2",
+    "supabase": "^2.122.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "private": true,
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.7"
+  },
+  "type": "module"
+}
