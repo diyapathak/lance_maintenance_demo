@@ -7,8 +7,8 @@
 // Flow
 //   1. Require a signed-in caller (gateway-verified JWT, forwarded so RLS applies).
 //   2. Build the query from the model (or use the tech's edited query).
-//   3. Search YouTube (broadening to the product name if the model number finds
-//      fewer than 3 videos); one extra call fetches durations.
+//   3. Search YouTube, broadening (product name, then generic product) until there
+//      are at least 3 videos; one extra call per search fetches durations.
 //   4. Without GOOGLE_API_KEY, return 'unavailable' so the app keeps working.
 //
 // Only the search text is sent to Google. The key never leaves the server.
@@ -66,14 +66,21 @@ Deno.serve(async (req) => {
   }
 
   try {
-    let videos = await youtube(key, `${base} how to`);
-    // Exact model numbers often have few videos; broaden to the product name
-    // ("Amana PTAC 12k BTU Heat Pump") when the default query finds fewer than 3.
+    // Exact model numbers often have few videos, so broaden step by step until
+    // we have at least 3: exact query → manufacturer + product name → product
+    // name alone (e.g. "Hospitality TV 43\"" for a brand YouTube doesn't know).
+    // Each step costs one YouTube search (100 quota units), so stop early.
     const custom = typeof query === 'string' && query.trim() !== '';
-    if (videos.length < 3 && !custom) {
+    const attempts = [
+      `${base} how to`,
+      ...(custom ? [] : [`${model.manufacturer} ${model.display_name}`]),
+      model.display_name,
+    ];
+    let videos: Result[] = [];
+    for (const q of attempts) {
       const seen = new Set(videos.map((v) => v.url));
-      const broader = await youtube(key, `${model.manufacturer} ${model.display_name}`);
-      videos = [...videos, ...broader.filter((v) => !seen.has(v.url))].slice(0, 6);
+      videos = [...videos, ...(await youtube(key, q)).filter((v) => !seen.has(v.url))].slice(0, 6);
+      if (videos.length >= 3) break;
     }
     return json({ status: 'ok', query: base, videos });
   } catch (e) {

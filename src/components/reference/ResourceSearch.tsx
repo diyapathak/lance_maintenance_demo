@@ -86,7 +86,10 @@ export function ResourceSearch({ model }: { model: EquipmentModel }) {
             {res?.status === 'unavailable' && <p className="muted small">{res.message}</p>}
             {res?.status === 'ok' &&
               (res.videos.length === 0 ? (
-                <p className="muted small">No videos found.</p>
+                <p className="muted small">
+                  No videos found for “{res.query}”. Try a broader search, like the type of equipment and the problem
+                  (e.g. “hotel TV no signal”).
+                </p>
               ) : (
                 <ul className="plain-list">
                   {res.videos.map((r) => (
