@@ -148,14 +148,6 @@ a { color: inherit; }
 }
 .chip:hover { border-color: var(--text); }
 
-.segmented { display: flex; border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 3px; background: var(--bg); }
-.segmented__option {
-  flex: 1; display: grid; place-items: center; min-height: 38px; border-radius: 6px;
-  font-weight: 500; color: var(--muted); cursor: pointer;
-}
-.segmented__option input { position: absolute; opacity: 0; pointer-events: none; }
-.segmented__option.is-selected { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-.segmented__option:has(input:focus-visible) { outline: 2px solid var(--accent); }
 
 /* Badges and pills */
 .room-badge {
@@ -414,3 +406,12 @@ a { color: inherit; }
 .reading__input { display: flex; align-items: center; gap: 8px; }
 .reading__input .input { max-width: 160px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .reading__unit { color: var(--muted); font-weight: 600; }
+
+/* Urgent flag on the request form: outlined red, solid red when on. */
+.urgent-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: flex-start;
+  min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--danger); background: var(--surface); color: var(--danger); font-weight: 600;
+}
+.urgent-toggle.is-on { background: var(--danger); color: #fff; }
+.urgent-toggle:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }

@@ -4,6 +4,7 @@ import { useMember } from '../auth/SessionProvider';
 import { useCreateWorkOrder, useRooms } from '../data/hooks';
 import type { Urgency } from '../data/api';
 import { ErrorState, Loading } from '../components/States';
+import { AlertIcon } from '../components/Icons';
 
 /**
  * Front desk captures only what a guest can tell them: room + symptom.
@@ -120,23 +121,16 @@ export function NewRequest() {
           />
         </div>
 
-        <fieldset className="field">
-          <legend className="field__label">Urgency</legend>
-          <div className="segmented" role="radiogroup">
-            {(['standard', 'urgent'] as const).map((u) => (
-              <label key={u} className={`segmented__option${urgency === u ? ' is-selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="urgency"
-                  value={u}
-                  checked={urgency === u}
-                  onChange={() => setUrgency(u)}
-                />
-                {u === 'standard' ? 'Standard' : 'Urgent'}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {/* One tap to flag; standard is the default so most requests need no extra step. */}
+        <button
+          type="button"
+          className={`urgent-toggle${urgency === 'urgent' ? ' is-on' : ''}`}
+          aria-pressed={urgency === 'urgent'}
+          onClick={() => setUrgency((u) => (u === 'urgent' ? 'standard' : 'urgent'))}
+        >
+          <AlertIcon size={18} />
+          {urgency === 'urgent' ? 'Urgent ✓' : 'Mark as urgent'}
+        </button>
 
         {create.isError && (
           <p className="error-text" role="alert">
