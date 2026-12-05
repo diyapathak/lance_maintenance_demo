@@ -616,6 +616,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      new_to_me_work_orders: {
+        Args: { p_property_id: string }
+        Returns: string[]
+      }
       reading_point_property: { Args: { p_point_id: string }; Returns: string }
       room_property: { Args: { p_room_id: string }; Returns: string }
       shares_property: { Args: { p_user_id: string }; Returns: boolean }

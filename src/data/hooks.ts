@@ -82,11 +82,11 @@ export function useQueue(propertyId: string) {
   });
 }
 
-/** Under the workOrders prefix, so completing a job refreshes it. */
-export function useMyCompletedTaskTypes(propertyId: string, userId: string, enabled: boolean) {
+/** Under the workOrders prefix, so linking or completing a job refreshes it. */
+export function useNewToMe(propertyId: string, enabled: boolean) {
   return useQuery({
-    queryKey: [...keys.workOrders(), 'myTaskTypes', propertyId, userId],
-    queryFn: () => api.fetchMyCompletedTaskTypes(propertyId, userId),
+    queryKey: [...keys.workOrders(), 'newToMe', propertyId],
+    queryFn: () => api.fetchNewToMe(propertyId),
     enabled,
   });
 }

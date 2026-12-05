@@ -57,6 +57,17 @@ check('Forged completion is ignored: order starts open, attributed to Maya',
   JSON.stringify(created));
 const orderId = created.id;
 
+// --- "New to you" before any equipment is linked -----------------------------
+const harborview = rooms[0].property_id;
+const { data: jordanNew } = await jordan.c.rpc('new_to_me_work_orders', { p_property_id: harborview });
+const { data: marcusNew } = await marcus.c.rpc('new_to_me_work_orders', { p_property_id: harborview });
+const { data: tvOrder } = await jordan.c.from('work_orders').select('id').eq('request_text', 'TV remote is not working').single();
+const { data: pmOrder } = await jordan.c.from('work_orders').select('id').eq('source', 'scheduled').eq('status', 'open').single();
+check('New to you (Jordan): AC request, from keywords, before linking', jordanNew.includes(orderId));
+check('New to you (Jordan): TV remote request', jordanNew.includes(tvOrder.id));
+check('Not new (Jordan): filter-change PM on a PTAC he has serviced', !jordanNew.includes(pmOrder.id));
+check('Not new (Marcus): AC request (he has worked on PTACs and T6 thermostats)', !marcusNew.includes(orderId));
+
 // --- Front desk cannot do maintenance actions ------------------------------
 const { data: assets225 } = await jordan.c.from('assets').select('id, label, model_id').eq('room_id', room('225').id);
 const thermostat225 = assets225.find((a) => a.label === 'Wall thermostat');

@@ -133,20 +133,14 @@ const listSelect = `
 `;
 
 /**
- * Task types this technician has completed at the property. Used to flag
- * "New to you" in the queue: the same rule as is_first_time(), done in one
- * query for the whole list instead of one call per row.
+ * Open work orders that involve equipment the signed-in tech has never worked
+ * on here. Decided in the database (new_to_me_work_orders) from the linked
+ * asset or, before linking, from keywords in the request, so a brand-new tech
+ * sees "New to you" before opening anything.
  */
-export async function fetchMyCompletedTaskTypes(propertyId: string, userId: string): Promise<Set<string>> {
-  const rows = unwrap(
-    await supabase
-      .from('work_orders')
-      .select('task_type_id, room:rooms!inner(property_id)')
-      .eq('room.property_id', propertyId)
-      .eq('completed_by', userId)
-      .eq('status', 'completed'),
-  );
-  return new Set((rows ?? []).flatMap((r) => (r.task_type_id ? [r.task_type_id] : [])));
+export async function fetchNewToMe(propertyId: string): Promise<Set<string>> {
+  const ids = unwrap(await supabase.rpc('new_to_me_work_orders', { p_property_id: propertyId }));
+  return new Set(ids ?? []);
 }
 
 /** Today queue: everything not completed, plus work completed in the last `doneDays` days. */

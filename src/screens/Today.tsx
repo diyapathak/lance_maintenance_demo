@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useMember } from '../auth/SessionProvider';
-import { useMyCompletedTaskTypes, useQueue, useReadingPoints } from '../data/hooks';
+import { useNewToMe, useQueue, useReadingPoints } from '../data/hooks';
 import type { WorkOrderListItem } from '../data/api';
 import { ErrorState, Loading } from '../components/States';
 import { CalendarIcon, CheckIcon, ChevronRightIcon, GaugeIcon, PlusIcon, SearchIcon } from '../components/Icons';
@@ -15,10 +15,10 @@ import { isToday } from '../lib/format';
  * maintenance, then a collapsible "Done today". Front desk uses Requests instead.
  */
 export function Today() {
-  const { propertyId, role, userId } = useMember();
+  const { propertyId, role } = useMember();
   const isMaintenance = role === 'maintenance';
   const queue = useQueue(propertyId);
-  const myTaskTypes = useMyCompletedTaskTypes(propertyId, userId, isMaintenance);
+  const newToMe = useNewToMe(propertyId, isMaintenance);
   const readingPoints = useReadingPoints(propertyId, isMaintenance);
   const [search, setSearch] = useState('');
 
@@ -29,10 +29,8 @@ export function Today() {
   const visible = queue.data.filter((wo) => matchesSearch(wo, search));
   const { todos, pms, doneToday } = splitQueue(visible);
 
-  // "New to you" is only known once a task type is set: PMs right away,
-  // guest requests after maintenance confirms the equipment.
-  const isNewToMe = (wo: WorkOrderListItem) =>
-    isMaintenance && !!myTaskTypes.data && !!wo.task_type && wo.status !== 'completed' && !myTaskTypes.data.has(wo.task_type.id);
+  // Equipment this tech has never worked on here (decided in the database).
+  const isNewToMe = (wo: WorkOrderListItem) => !!newToMe.data?.has(wo.id);
 
   const readings = readingPoints.data;
   const readingsDone = readings?.filter(recordedToday).length ?? 0;
