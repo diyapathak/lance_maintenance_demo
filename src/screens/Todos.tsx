@@ -75,7 +75,7 @@ export function Todos() {
         <ul className="cards">
           {items.map((wo) => (
             <li key={wo.id}>
-              <QueueCard wo={wo} newToMe={newToMe.data?.has(wo.id) ? 'icon' : undefined} />
+              <QueueCard wo={wo} newToMe={!!newToMe.data?.has(wo.id)} />
             </li>
           ))}
         </ul>

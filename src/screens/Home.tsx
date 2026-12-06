@@ -58,7 +58,7 @@ export function Home() {
           ) : (
             <ul className="cards">
               {todos.slice(0, 3).map((wo) => (
-                <li key={wo.id}><QueueCard wo={wo} newToMe={newToMe.data?.has(wo.id) ? 'icon' : undefined} /></li>
+                <li key={wo.id}><QueueCard wo={wo} newToMe={!!newToMe.data?.has(wo.id)} /></li>
               ))}
             </ul>
           )}
@@ -87,7 +87,7 @@ export function Home() {
               </li>
             )}
             {pms.slice(0, 3).map((wo) => (
-              <li key={wo.id}><QueueCard wo={wo} newToMe={newToMe.data?.has(wo.id) ? 'icon' : undefined} /></li>
+              <li key={wo.id}><QueueCard wo={wo} newToMe={!!newToMe.data?.has(wo.id)} /></li>
             ))}
           </ul>
         </div>

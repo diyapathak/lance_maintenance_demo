@@ -91,7 +91,7 @@ export function Learn() {
         <ul className="cards">
           {upcoming.map((wo) => (
             <li key={wo.id}>
-              <QueueCard wo={wo} newToMe="chip" />
+              <QueueCard wo={wo} newToMe />
             </li>
           ))}
         </ul>
